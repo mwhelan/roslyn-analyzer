@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<RootNamespace>RoslynAnalyzer.Domain</RootNamespace>
+		<AssemblyName>RoslynAnalyzer.Domain</AssemblyName>
+	</PropertyGroup>
+
+	<ItemGroup>
+    <ProjectReference Include="..\SharedKernel\SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

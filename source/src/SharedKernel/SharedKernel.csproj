@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<RootNamespace>RoslynAnalyzer.SharedKernel</RootNamespace>
+		<AssemblyName>RoslynAnalyzer.SharedKernel</AssemblyName>
+	</PropertyGroup>
+
+</Project>
