@@ -1,4 +1,9 @@
 # Clean Architecture Template
+Initial template based on [Clean Architecture Template](https://www.milanjovanovic.tech/templates/clean-architecture) by Milan Jovanovich.
+
+See explanatory articles:
+- https://www.milanjovanovic.tech/blog/cqrs-pattern-the-way-it-should-have-been-from-the-start
+- https://www.milanjovanovic.tech/blog/building-a-custom-domain-events-dispatcher-in-dotnet
 
 What's included in the template?
 

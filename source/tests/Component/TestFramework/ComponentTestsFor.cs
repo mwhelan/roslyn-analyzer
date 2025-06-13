@@ -1,0 +1,69 @@
+﻿using Microsoft.Extensions.DependencyInjection;
+
+namespace Tests.Component.RoslynAnalyzer.TestFramework;
+
+public abstract class ComponentTestsFor<TSubject> : IAsyncLifetime
+    where TSubject : class
+{
+    private IServiceScope? _testScope;
+
+    // _systemUnderTest is the instance of the system (class) being tested (aka System Under Test or SUT).
+    // It's nullable because it is not initialized immediately when the test starts.
+    // Instead, it will be initialized when it's first accessed via the SUT property (see below)
+    // so that, if necessary, it can be set in the test any time before it is accessed.
+    private TSubject? _systemUnderTest;
+
+    // SUT (System Under Test) is the public property for accessing the system being tested. See http://xunitpatterns.com/SUT.html
+    // The first time it's accessed, it will use the Create<TSubject>() method from the base TestBase class 
+    // to create an instance of TSubject from the IoC container. 
+    // After its first instantiation, SUT will continue to return the same instance of TSubject
+    // for the lifetime of the test (it is reinitialized for each new test).
+    // Note: If the creation of TSubject is too complex for the Create method to handle, 
+    // you can set the SUT property directly using the setter.
+
+    // ReSharper disable once InconsistentNaming
+    public TSubject SUT
+    {
+        get => _systemUnderTest ??= CreateSystemUnderTest();
+        set => _systemUnderTest = value;
+    }
+
+    public ApiFactory Fixture { get; protected set; }
+
+    protected ComponentTestsFor(ApiFactory fixture)
+    {
+        Fixture = fixture;
+    }
+
+    protected TService Resolve<TService>() where TService : notnull
+    {
+        return _testScope!.ServiceProvider.GetRequiredService<TService>();
+    }
+
+    public Task InitializeAsync()
+    {
+        _testScope = Fixture.Services.GetRequiredService<IServiceScopeFactory>().CreateScope();
+        return Task.CompletedTask;
+    }
+
+    public Task DisposeAsync()
+    {
+        _testScope!.Dispose();
+        return Task.CompletedTask;
+    }
+
+    // Creates the instance of the system under test using the application's IoC Container
+    // It is called the first time the SUT property is accessed if _systemUnderTest has not been set yet,
+    // allowing the test to set it directly before this if necessary.
+    // The method can be overridden in the derived test classes to allow for more complex instantiation logic, 
+    // such as providing certain parameters to the constructor of the subject under test or setting up specific mocks.
+    protected virtual TSubject CreateSystemUnderTest()
+    {
+        if (typeof(TSubject) == typeof(HttpClient))
+        {
+            return Fixture.CreateClient() as TSubject;
+        }
+
+        return Resolve<TSubject>();
+    }
+}
