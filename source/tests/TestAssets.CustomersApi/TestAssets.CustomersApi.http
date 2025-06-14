@@ -1,0 +1,6 @@
+@TestAssets.CustomersApi_HostAddress = http://localhost:5064
+
+GET {{TestAssets.CustomersApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

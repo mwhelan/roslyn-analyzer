@@ -41,5 +41,7 @@
     <PackageVersion Include="Serilog.Sinks.InMemory.Assertions" Version="0.16.0" />
     <!-- ComponentTests -->
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.6" />
+    <!-- TestAssets.CustomersApi -->
+    <PackageVersion Include="ValueOf" Version="2.0.31" />
   </ItemGroup>
 </Project>
