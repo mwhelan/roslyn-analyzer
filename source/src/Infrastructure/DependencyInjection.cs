@@ -1,4 +1,11 @@
 ﻿using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
 using RoslynAnalyzer.Application.Abstractions.Authentication;
 using RoslynAnalyzer.Application.Abstractions.Data;
 using RoslynAnalyzer.Infrastructure.Authentication;
@@ -7,13 +14,6 @@ using RoslynAnalyzer.Infrastructure.Database;
 using RoslynAnalyzer.Infrastructure.DomainEvents;
 using RoslynAnalyzer.Infrastructure.Time;
 using RoslynAnalyzer.SharedKernel;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 
 namespace RoslynAnalyzer.Infrastructure;
 
@@ -42,13 +42,13 @@ public static class DependencyInjection
     {
         string? connectionString = configuration.GetConnectionString("Database");
 
-        services.AddDbContext<ApplicationDbContext>(
+        services.AddDbContext<AppDbContext>(
             options => options
                 .UseNpgsql(connectionString, npgsqlOptions =>
                     npgsqlOptions.MigrationsHistoryTable(HistoryRepository.DefaultTableName, Schemas.Default))
                 .UseSnakeCaseNamingConvention());
 
-        services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
         return services;
     }

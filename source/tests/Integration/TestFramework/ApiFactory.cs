@@ -26,8 +26,8 @@ public class ApiFactory : WebApplicationFactory<IApiMarker>
         builder.ConfigureTestServices(services =>
         {
             //services
-            //    .RemoveAll<DbContextOptions<ApplicationDbContext>>()
-            //    .AddDbContext<ApplicationDbContext>(options => SqlServerDbContextOptionsExtensions.UseSqlServer(options, ConfigurationHelper.ConnectionString));
+            //    .RemoveAll<DbContextOptions<AppDbContext>>()
+            //    .AddDbContext<AppDbContext>(options => SqlServerDbContextOptionsExtensions.UseSqlServer(options, ConfigurationHelper.ConnectionString));
 
             // Configure Serilog with InMemory sink
             Logger logger = new LoggerConfiguration()

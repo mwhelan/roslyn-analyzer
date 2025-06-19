@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using RoslynAnalyzer.Application.Abstractions.Data;
+using RoslynAnalyzer.Domain.Model.Symbols;
 using RoslynAnalyzer.Domain.Model.Todos;
 using RoslynAnalyzer.Domain.Model.Users;
 using RoslynAnalyzer.Infrastructure.DomainEvents;
@@ -7,8 +8,8 @@ using RoslynAnalyzer.SharedKernel;
 
 namespace RoslynAnalyzer.Infrastructure.Database;
 
-public sealed class ApplicationDbContext(
-    DbContextOptions<ApplicationDbContext> options,
+public sealed class AppDbContext(
+    DbContextOptions<AppDbContext> options,
     IDomainEventsDispatcher domainEventsDispatcher)
     : DbContext(options), IApplicationDbContext
 {
@@ -16,9 +17,17 @@ public sealed class ApplicationDbContext(
 
     public DbSet<TodoItem> TodoItems { get; set; }
 
+    // Roslyn Analysis Domain
+    public DbSet<SymbolIndex> SymbolIndexes { get; set; }
+    public DbSet<SymbolReference> SymbolReferences { get; set; }
+    public DbSet<MethodCallRelation> MethodCallRelations { get; set; }
+    public DbSet<TypeHierarchy> TypeHierarchies { get; set; }
+    public DbSet<DependencyRelation> DependencyRelations { get; set; }
+    public DbSet<IndexingState> IndexingStates { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
         modelBuilder.HasDefaultSchema(Schemas.Default);
     }

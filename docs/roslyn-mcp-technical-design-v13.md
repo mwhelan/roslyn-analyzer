@@ -2241,6 +2241,158 @@ public sealed class DomainEventDispatcher : IDomainEventDispatcher
 }
 ```
 
+---
+
+## DDD Architecture Decision: Data-Centric Approach
+
+### Business Domain Analysis
+
+The RoslynAnalyzer MCP server represents a **data-centric analysis service** rather than a traditional behavior-rich domain model. Our primary operations are:
+
+1. **Batch Indexing**: Write-heavy symbol processing during codebase analysis
+2. **Complex Querying**: Read-heavy relationship analysis with sophisticated joins
+3. **Performance-Critical Operations**: Sub-second response times for large codebases
+4. **Graph Traversal**: Call graphs, type hierarchies, and dependency analysis
+
+This workload profile suggests a **data-centric approach** optimized for performance rather than complex aggregate boundaries.
+
+### Repository Pattern Decision
+
+Following analysis of the template architecture and DDD principles for our specific domain:
+
+**Decision: NO repository layer - use `IApplicationDbContext` directly in handlers**
+
+**Rationale:**
+- **Template Consistency**: Existing Todo/User handlers inject `IApplicationDbContext` directly
+- **Performance Optimization**: No abstraction overhead for data-intensive operations
+- **Unit of Work**: DbContext already implements the Unit of Work pattern
+- **EF Core Access**: Direct access to Include(), complex joins, and query optimization
+- **Testing**: In-memory EF Core provider works seamlessly for testing
+
+**Example Handler Pattern:**
+```csharp
+internal sealed class FindReferencesQueryHandler(IApplicationDbContext context)
+    : IQueryHandler<FindReferencesQuery, FindReferencesResponse>
+{
+    public async Task<Result<FindReferencesResponse>> Handle(
+        FindReferencesQuery query, CancellationToken cancellationToken)
+    {
+        var references = await context.SymbolReferences
+            .Include(r => r.Symbol)
+            .Where(r => r.Symbol.SymbolName == query.SymbolName)
+            .OrderBy(r => r.FilePath)
+            .ThenBy(r => r.Line)
+            .ToListAsync(cancellationToken);
+            
+        // Map to response DTOs...
+    }
+}
+```
+
+### Entity Design Strategy
+
+**Simple Entity Model** without complex aggregate boundaries:
+
+```csharp
+// Each concept modeled as separate entity - no complex aggregates
+Domain/Model/Symbols/
+├── SymbolIndex.cs          // Central symbol entity
+├── SymbolReference.cs      // Symbol usage locations  
+├── MethodCallRelation.cs   // Caller-callee relationships
+├── TypeHierarchy.cs        // Inheritance/interface relationships
+├── DependencyRelation.cs   // Namespace/class dependencies
+└── IndexingState.cs        // Progress tracking
+```
+
+**Benefits:**
+- **Optimized for Performance**: Efficient batch writes and complex reads
+- **Simple Navigation**: EF Core handles relationships via navigation properties
+- **Flexible Querying**: Each entity can be queried independently or joined
+- **Scalable**: No aggregate size limitations
+
+### Database Strategy: PostgreSQL Optimization
+
+**Why PostgreSQL over SQLite for Data-Centric Product:**
+
+Our query patterns require sophisticated database capabilities:
+
+**Typical Query Characteristics:**
+- Complex multi-table joins for relationship analysis
+- Graph traversal queries (call graphs with 3-5 levels depth)
+- Large result sets (thousands of references per popular symbol)
+- Concurrent read queries during analysis sessions
+- Full-text search across code symbols
+
+**PostgreSQL Advantages for Our Use Case:**
+
+1. **Advanced Indexing Capabilities**:
+   - GIN/GiST indexes for complex queries
+   - Partial indexes for conditional lookups
+   - Composite indexes for multi-column optimization
+
+2. **Query Optimization**:
+   - Superior query planner for complex joins
+   - Better statistics and cost estimation
+   - Parallel query execution
+
+3. **Concurrency & Performance**:
+   - Better read performance under concurrent load
+   - Advanced locking mechanisms
+   - Connection pooling optimization
+
+4. **Advanced Features**:
+   - JSON support for storing complex symbol metadata
+   - Full-text search capabilities for future features
+   - Window functions for analytics queries
+   - Common Table Expressions (CTEs) for recursive queries
+
+**Critical Index Strategy:**
+
+```sql
+-- Primary symbol lookups (most frequent queries)
+CREATE INDEX IX_Symbols_Name_Kind ON Symbols (SymbolName, Kind);
+CREATE INDEX IX_Symbols_FullyQualified ON Symbols (FullyQualifiedName);
+
+-- File-based navigation and location queries
+CREATE INDEX IX_References_File_Line ON SymbolReferences (FilePath, Line);
+CREATE INDEX IX_Symbols_Declaration_File ON Symbols (DeclarationFile);
+
+-- Call graph traversal (performance critical for deep analysis)
+CREATE INDEX IX_MethodCalls_Caller ON MethodCallRelations (CallerSymbolId);
+CREATE INDEX IX_MethodCalls_Callee ON MethodCallRelations (CalleeSymbolId);
+CREATE INDEX IX_MethodCalls_Bidirectional ON MethodCallRelations (CallerSymbolId, CalleeSymbolId);
+
+-- Type hierarchy navigation
+CREATE INDEX IX_TypeHierarchy_Base ON TypeHierarchies (BaseSymbolId);
+CREATE INDEX IX_TypeHierarchy_Derived ON TypeHierarchies (DerivedSymbolId);
+
+-- Dependency analysis
+CREATE INDEX IX_Dependencies_From_To ON DependencyRelations (FromSymbolId, ToSymbolId);
+
+-- Project-scoped queries
+CREATE INDEX IX_Symbols_Project_Kind ON Symbols (ProjectId, Kind) 
+    WHERE DeclarationFile IS NOT NULL;
+
+-- Usage pattern analysis
+CREATE INDEX IX_References_Kind ON SymbolReferences (UsageKind);
+```
+
+**Performance Expectations:**
+- Symbol name lookup: < 10ms (with proper indexes)
+- Call graph traversal (depth 3): < 50ms  
+- Large reference queries (1000+ results): < 100ms
+- Type hierarchy navigation: < 25ms
+- Batch symbol insertion: 1000 symbols < 1 second
+
+**SQLite Limitations for Our Use Case:**
+- Poor performance on complex multi-table joins
+- Limited indexing capabilities
+- No advanced query optimization
+- Single-writer limitation affects batch operations
+- No JSON functions or advanced features
+
+---
+
 ## Summary
 
 This technical design extends the original Roslyn MCP specification with a concrete implementation strategy that addresses the key performance and architectural challenges:

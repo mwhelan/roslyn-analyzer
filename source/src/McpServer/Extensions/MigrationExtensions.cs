@@ -1,6 +1,5 @@
-﻿using RoslynAnalyzer.Infrastructure.Database;
-using Infrastructure.Database;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using RoslynAnalyzer.Infrastructure.Database;
 
 namespace Web.Api.Extensions;
 
@@ -10,8 +9,8 @@ public static class MigrationExtensions
     {
         using IServiceScope scope = app.ApplicationServices.CreateScope();
 
-        using ApplicationDbContext dbContext =
-            scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        using AppDbContext dbContext =
+            scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         dbContext.Database.Migrate();
     }
