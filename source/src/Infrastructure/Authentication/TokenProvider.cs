@@ -1,10 +1,10 @@
 ﻿using System.Security.Claims;
 using System.Text;
-using RoslynAnalyzer.Application.Abstractions.Authentication;
-using RoslynAnalyzer.Domain.Users;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using RoslynAnalyzer.Application.Abstractions.Authentication;
+using RoslynAnalyzer.Domain.Model.Users;
 
 namespace RoslynAnalyzer.Infrastructure.Authentication;
 

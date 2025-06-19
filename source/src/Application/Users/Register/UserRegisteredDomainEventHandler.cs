@@ -1,4 +1,4 @@
-﻿using RoslynAnalyzer.Domain.Users;
+﻿using RoslynAnalyzer.Domain.Model.Users;
 using RoslynAnalyzer.SharedKernel;
 
 namespace RoslynAnalyzer.Application.Users.Register;

@@ -1,6 +1,6 @@
-﻿using RoslynAnalyzer.Domain.Todos;
-using RoslynAnalyzer.Domain.Users;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using RoslynAnalyzer.Domain.Model.Todos;
+using RoslynAnalyzer.Domain.Model.Users;
 
 namespace RoslynAnalyzer.Application.Abstractions.Data;
 

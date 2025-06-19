@@ -1,10 +1,10 @@
-﻿using RoslynAnalyzer.Application.Abstractions.Authentication;
+﻿using Microsoft.EntityFrameworkCore;
+using RoslynAnalyzer.Application.Abstractions.Authentication;
 using RoslynAnalyzer.Application.Abstractions.Data;
 using RoslynAnalyzer.Application.Abstractions.Messaging;
-using RoslynAnalyzer.Domain.Todos;
-using RoslynAnalyzer.Domain.Users;
+using RoslynAnalyzer.Domain.Model.Todos;
+using RoslynAnalyzer.Domain.Model.Users;
 using RoslynAnalyzer.SharedKernel;
-using Microsoft.EntityFrameworkCore;
 
 namespace RoslynAnalyzer.Application.Todos.Create;
 

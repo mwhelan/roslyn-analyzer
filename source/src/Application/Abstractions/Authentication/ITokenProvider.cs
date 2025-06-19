@@ -1,4 +1,4 @@
-﻿using RoslynAnalyzer.Domain.Users;
+﻿using RoslynAnalyzer.Domain.Model.Users;
 
 namespace RoslynAnalyzer.Application.Abstractions.Authentication;
 

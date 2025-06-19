@@ -1,6 +1,6 @@
 ﻿using System.Reflection;
 using RoslynAnalyzer.Application.Abstractions.Messaging;
-using RoslynAnalyzer.Domain.Users;
+using RoslynAnalyzer.Domain.Model.Users;
 using RoslynAnalyzer.Infrastructure.Database;
 using Web.Api;
 

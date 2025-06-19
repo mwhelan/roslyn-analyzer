@@ -1,6 +1,6 @@
 ﻿using RoslynAnalyzer.SharedKernel;
 
-namespace RoslynAnalyzer.Domain.Todos;
+namespace RoslynAnalyzer.Domain.Model.Todos;
 
 public static class TodoItemErrors
 {

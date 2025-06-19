@@ -1,9 +1,9 @@
-﻿using RoslynAnalyzer.Domain.Todos;
-using RoslynAnalyzer.Domain.Users;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using RoslynAnalyzer.Domain.Model.Todos;
+using RoslynAnalyzer.Domain.Model.Users;
 
-namespace RoslynAnalyzer.Infrastructure.Todos;
+namespace RoslynAnalyzer.Infrastructure.Database.Configurations.Todos;
 
 internal sealed class TodoItemConfiguration : IEntityTypeConfiguration<TodoItem>
 {

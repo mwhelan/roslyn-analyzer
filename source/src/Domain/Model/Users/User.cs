@@ -1,6 +1,6 @@
 ﻿using RoslynAnalyzer.SharedKernel;
 
-namespace RoslynAnalyzer.Domain.Users;
+namespace RoslynAnalyzer.Domain.Model.Users;
 
 public sealed class User : Entity
 {

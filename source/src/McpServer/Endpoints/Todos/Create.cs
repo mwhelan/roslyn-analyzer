@@ -1,6 +1,6 @@
 ﻿using RoslynAnalyzer.Application.Abstractions.Messaging;
 using RoslynAnalyzer.Application.Todos.Create;
-using RoslynAnalyzer.Domain.Todos;
+using RoslynAnalyzer.Domain.Model.Todos;
 using RoslynAnalyzer.SharedKernel;
 using Web.Api.Extensions;
 using Web.Api.Infrastructure;

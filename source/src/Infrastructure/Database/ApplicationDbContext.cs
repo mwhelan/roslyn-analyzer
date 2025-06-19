@@ -1,9 +1,9 @@
-﻿using RoslynAnalyzer.Application.Abstractions.Data;
-using RoslynAnalyzer.Domain.Todos;
-using RoslynAnalyzer.Domain.Users;
+﻿using Microsoft.EntityFrameworkCore;
+using RoslynAnalyzer.Application.Abstractions.Data;
+using RoslynAnalyzer.Domain.Model.Todos;
+using RoslynAnalyzer.Domain.Model.Users;
 using RoslynAnalyzer.Infrastructure.DomainEvents;
 using RoslynAnalyzer.SharedKernel;
-using Microsoft.EntityFrameworkCore;
 
 namespace RoslynAnalyzer.Infrastructure.Database;
 

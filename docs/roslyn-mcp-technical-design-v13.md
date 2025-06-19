@@ -546,22 +546,24 @@ The Roslyn MCP would complement, not replace, existing tools:
 
 The persistence strategy addresses the fundamental performance challenge: Roslyn's semantic analysis is powerful but computationally expensive. Performing real-time analysis for every query would result in unacceptable latency (often 5-30 seconds for large solutions). Our solution implements a multi-layered persistence approach that pre-computes and indexes analysis results.
 
-### Why SQLite + Redis?
+### Why PostgreSQL + Redis?
 
 The dual-persistence approach serves distinct purposes:
 
-1. **SQLite (Primary Storage)**:
+1. **PostgreSQL (Primary Storage)**:
    - Durable storage for pre-computed analysis results
    - Survives application restarts
-   - Efficient for complex queries with relationships
-   - Low operational overhead (embedded database)
-   - Perfect for read-heavy workloads
+   - Excellent for complex queries with relationships and joins
+   - Advanced indexing capabilities (GIN/GiST for full-text search)
+   - Better concurrency handling for read-heavy workloads
+   - Superior query optimization for complex symbol analysis
+   - Can switch to SQLite later via EF Core abstraction for deployment scenarios
 
 2. **Redis (Hot Cache)**:
    - Sub-millisecond response times for frequently accessed data
    - Distributed cache enables horizontal scaling
    - TTL-based expiration for automatic cleanup
-   - Reduces SQLite query load by 80-90%
+   - Reduces PostgreSQL query load by 80-90%
 
 ### Database Schema Design
 
@@ -945,7 +947,7 @@ Roslyn.Mcp.Server/
 │   ├── EventHandlers/      # Domain event handlers
 │   ├── Services/           # Application services
 │   └── DTOs/               # Data transfer objects
-└── Server/                  # Presentation layer (MCP endpoints)
+└── McpServer/               # Presentation layer (MCP endpoints)
     ├── Handlers/           # MCP request handlers
     ├── Middleware/         # Cross-cutting concerns
     └── Program.cs          # Application entry point
@@ -974,7 +976,7 @@ Application-specific business rules:
 - **Mappers**: Converts between domain entities and DTOs
 - **Validators**: Input validation logic
 
-#### Server Layer (Presentation)
+#### McpServer Layer (Presentation)
 MCP protocol handling and API concerns:
 - **Handlers**: Process MCP requests and responses
 - **Middleware**: Logging, error handling, authentication
@@ -2071,13 +2073,13 @@ public class IndexOptimizationService : BackgroundService
 ### Dependency Injection Configuration
 
 ```csharp
-// Server/Program.cs
+// McpServer/Program.cs
 var builder = WebApplication.CreateBuilder(args);
 
 // Configure services
 builder.Services.AddDbContextFactory<AppDbContext>(options =>
 {
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection"));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
     options.EnableSensitiveDataLogging(builder.Environment.IsDevelopment());
 });
 
@@ -2243,16 +2245,18 @@ public sealed class DomainEventDispatcher : IDomainEventDispatcher
 
 This technical design extends the original Roslyn MCP specification with a concrete implementation strategy that addresses the key performance and architectural challenges:
 
-1. **Persistence Strategy**: Dual-layer approach with SQLite for durable storage and Redis for hot caching, eliminating the need for expensive real-time analysis on every query.
+1. **Persistence Strategy**: Dual-layer approach with PostgreSQL for durable storage and Redis for hot caching, eliminating the need for expensive real-time analysis on every query. PostgreSQL provides superior performance for complex queries and can be switched to SQLite later via EF Core abstraction for deployment scenarios.
 
-2. **Clean Architecture**: Clear separation of concerns with Domain, Infrastructure, Application, and Server layers, making the system maintainable and testable.
+2. **Clean Architecture**: Clear separation of concerns with Domain, Infrastructure, Application, and McpServer layers, making the system maintainable and testable.
 
-3. **Custom CQRS Implementation**: Following best practices without external dependencies, using the Result pattern for consistent error handling and domain events for decoupled communication.
+3. **Development Approach**: Build Roslyn features alongside existing template code (Todo/User domains) to leverage proven CQRS patterns and architectural examples, removing template code only after Roslyn implementation is complete.
 
-4. **SharedKernel Integration**: Leveraging proven patterns like Result<T>, Error types, and domain events to ensure consistency and reliability across the application.
+4. **Custom CQRS Implementation**: Following best practices without external dependencies, using the Result pattern for consistent error handling and domain events for decoupled communication.
 
-5. **Performance Optimizations**: Multi-level caching, incremental updates, background processing, and query optimization ensure sub-second response times for most operations.
+5. **SharedKernel Integration**: Leveraging proven patterns like Result<T>, Error types, and domain events to ensure consistency and reliability across the application.
 
-6. **Technology Stack**: Carefully selected packages that provide robust functionality while maintaining compatibility with .NET 9 and modern development practices, avoiding commercial dependencies where possible.
+6. **Performance Optimizations**: Multi-level caching, incremental updates, background processing, and query optimization ensure sub-second response times for most operations.
+
+7. **Technology Stack**: Carefully selected packages that provide robust functionality while maintaining compatibility with .NET 9 and modern development practices, avoiding commercial dependencies where possible.
 
 The design prioritizes performance without sacrificing accuracy, using pre-computed indexes where possible but falling back to real-time analysis when needed. This approach delivers the immediate value promised in the original specification while building a foundation for future enhancements.

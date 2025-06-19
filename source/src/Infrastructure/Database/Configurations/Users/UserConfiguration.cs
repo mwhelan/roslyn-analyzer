@@ -1,8 +1,8 @@
-﻿using RoslynAnalyzer.Domain.Users;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using RoslynAnalyzer.Domain.Model.Users;
 
-namespace RoslynAnalyzer.Infrastructure.Users;
+namespace RoslynAnalyzer.Infrastructure.Database.Configurations.Users;
 
 internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {

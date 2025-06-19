@@ -1,5 +1,5 @@
 ﻿using RoslynAnalyzer.Application.Abstractions.Messaging;
-using RoslynAnalyzer.Domain.Todos;
+using RoslynAnalyzer.Domain.Model.Todos;
 
 namespace RoslynAnalyzer.Application.Todos.Create;
 

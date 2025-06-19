@@ -1,4 +1,4 @@
-﻿namespace RoslynAnalyzer.Domain.Todos;
+﻿namespace RoslynAnalyzer.Domain.Model.Todos;
 
 public enum Priority
 {
