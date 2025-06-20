@@ -1,11 +1,13 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Tests.Common.RoslynAnalyzer.Database;
 
 namespace Tests.Integration.RoslynAnalyzer.TestFramework;
 
+[Collection(nameof(AssemblyFixture))]
 public abstract class IntegrationTestsFor<TSubject> : IAsyncLifetime
     where TSubject : class
 {
-    private IServiceScope? _testScope;
+    private readonly IServiceScope _testScope;
 
     // _systemUnderTest is the instance of the system (class) being tested (aka System Under Test or SUT).
     // It's nullable because it is not initialized immediately when the test starts.
@@ -28,27 +30,30 @@ public abstract class IntegrationTestsFor<TSubject> : IAsyncLifetime
         set => _systemUnderTest = value;
     }
 
-    public ApiFactory Fixture { get; protected set; }
+    public AssemblyFixture TestEnvironment { get; private set; }
 
-    protected IntegrationTestsFor(ApiFactory fixture)
+    public PostgresDb Db => TestEnvironment.Db;
+
+    protected IntegrationTestsFor(AssemblyFixture assemblyFixture)
     {
-        Fixture = fixture;
+        TestEnvironment = assemblyFixture;
+        _testScope = TestEnvironment.Api.Services.GetRequiredService<IServiceScopeFactory>().CreateScope();
     }
 
     protected TService Resolve<TService>() where TService : notnull
     {
-        return _testScope!.ServiceProvider.GetRequiredService<TService>();
+        return _testScope.ServiceProvider.GetRequiredService<TService>();
     }
 
-    public Task InitializeAsync()
+    public async Task InitializeAsync()
     {
-        _testScope = Fixture.Services.GetRequiredService<IServiceScopeFactory>().CreateScope();
-        return Task.CompletedTask;
+        // Reset data before each test using AssemblyFixture's database
+        await Db.ClearNonReferenceTables();
     }
 
     public Task DisposeAsync()
     {
-        _testScope!.Dispose();
+        _testScope.Dispose();
         return Task.CompletedTask;
     }
 
@@ -59,11 +64,6 @@ public abstract class IntegrationTestsFor<TSubject> : IAsyncLifetime
     // such as providing certain parameters to the constructor of the subject under test or setting up specific mocks.
     protected virtual TSubject CreateSystemUnderTest()
     {
-        if (typeof(TSubject) == typeof(HttpClient))
-        {
-            return Fixture.CreateClient() as TSubject;
-        }
-
         return Resolve<TSubject>();
     }
 }

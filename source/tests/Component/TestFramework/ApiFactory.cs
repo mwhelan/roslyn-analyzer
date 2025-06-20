@@ -3,10 +3,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using RoslynAnalyzer.McpServer;
 using Serilog;
 using Serilog.Core;
 using Serilog.Sinks.InMemory;
-using Web.Api;
 
 namespace Tests.Component.RoslynAnalyzer.TestFramework;
 

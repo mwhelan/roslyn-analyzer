@@ -2,7 +2,7 @@
 using RoslynAnalyzer.Application.Abstractions.Messaging;
 using RoslynAnalyzer.Domain.Model.Users;
 using RoslynAnalyzer.Infrastructure.Database;
-using Web.Api;
+using RoslynAnalyzer.McpServer;
 
 namespace Tests.Architecture.RoslynAnalyzer;
 

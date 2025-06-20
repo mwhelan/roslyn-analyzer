@@ -7,8 +7,6 @@ namespace RoslynAnalyzer.Domain.Model.Symbols;
 /// </summary>
 public sealed class DependencyRelation : Entity
 {
-    public Guid Id { get; set; }
-    
     /// <summary>
     /// The symbol ID that has the dependency
     /// </summary>

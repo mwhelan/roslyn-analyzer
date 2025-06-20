@@ -1,12 +1,16 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using RoslynAnalyzer.Application.Abstractions.Data;
+using RoslynAnalyzer.Infrastructure.Database;
+using RoslynAnalyzer.McpServer;
 using Serilog;
 using Serilog.Core;
 using Serilog.Sinks.InMemory;
-using Web.Api;
 
 namespace Tests.Integration.RoslynAnalyzer.TestFramework;
 
@@ -14,23 +18,70 @@ namespace Tests.Integration.RoslynAnalyzer.TestFramework;
 // It extends WebApplicationFactory, providing a way to start up the application with test-specific configurations.
 public class ApiFactory : WebApplicationFactory<IApiMarker>
 {
+    private readonly string _connectionString;
     private readonly Action<IServiceCollection>? _servicesConfiguration;
 
-    public ApiFactory(Action<IServiceCollection>? servicesConfiguration = null)
+    public ApiFactory(string connectionString, Action<IServiceCollection>? servicesConfiguration = null)
     {
+        _connectionString = connectionString;
         _servicesConfiguration = servicesConfiguration;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        // Set environment to Testing to avoid automatic migrations
+        builder.UseEnvironment("Testing");
+        
+        // Set configuration early to ensure infrastructure services can access connection string
+        builder.ConfigureAppConfiguration((context, config) =>
+        {
+            config.Sources.Clear();
+            config.AddInMemoryCollection(new[]
+            {
+                new KeyValuePair<string, string?>("ConnectionStrings:Database", _connectionString),
+                new KeyValuePair<string, string?>("Jwt:Secret", "test-secret-key-for-integration-tests"),
+                new KeyValuePair<string, string?>("Jwt:Issuer", "test-issuer"),
+                new KeyValuePair<string, string?>("Jwt:Audience", "test-audience"),
+                new KeyValuePair<string, string?>("Jwt:ExpirationInMinutes", "60")
+            });
+        });
+
+        // Also set configuration via UseSetting to ensure it's available during service registration
+        builder.UseSetting("ConnectionStrings:Database", _connectionString);
+
         builder.ConfigureTestServices(services =>
         {
-            //services
-            //    .RemoveAll<DbContextOptions<AppDbContext>>()
-            //    .AddDbContext<AppDbContext>(options => SqlServerDbContextOptionsExtensions.UseSqlServer(options, ConfigurationHelper.ConnectionString));
+            // Remove the production database registration if it exists
+            var dbContextDescriptor = services.SingleOrDefault(d => d.ServiceType == typeof(AppDbContext));
+            if (dbContextDescriptor != null)
+            {
+                services.Remove(dbContextDescriptor);
+            }
 
-            // Configure Serilog with InMemory sink
+            var appDbContextDescriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IApplicationDbContext));
+            if (appDbContextDescriptor != null)
+            {
+                services.Remove(appDbContextDescriptor);
+            }
+
+            // Add basic health checks for tests (without database dependency)
+            services.AddHealthChecks();
+
+            // Register test database context with PostgreSQL connection string
+            services.AddDbContext<AppDbContext>(options =>
+            {
+                options.UseNpgsql(_connectionString)
+                       .UseSnakeCaseNamingConvention();
+            });
+            
+            services.AddScoped<IApplicationDbContext>(provider =>
+            {
+                return provider.GetRequiredService<AppDbContext>();
+            });
+
+            // Configure simple Serilog for tests
             Logger logger = new LoggerConfiguration()
+                .MinimumLevel.Information()
                 .Enrich.FromLogContext()
                 .WriteTo.InMemory()
                 .CreateLogger();
@@ -49,8 +100,4 @@ public class ApiFactory : WebApplicationFactory<IApiMarker>
         });
     }
 
-    public ApiFactory Customize(Action<IServiceCollection> servicesConfiguration)
-    {
-        return new ApiFactory(servicesConfiguration);
-    }
 }

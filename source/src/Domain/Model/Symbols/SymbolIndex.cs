@@ -8,8 +8,6 @@ namespace RoslynAnalyzer.Domain.Model.Symbols;
 /// </summary>
 public sealed class SymbolIndex : Entity
 {
-    public Guid Id { get; set; }
-    
     /// <summary>
     /// The symbol name without namespace (e.g., "UserService")
     /// </summary>

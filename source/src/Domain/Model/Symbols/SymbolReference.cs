@@ -7,8 +7,6 @@ namespace RoslynAnalyzer.Domain.Model.Symbols;
 /// </summary>
 public sealed class SymbolReference : Entity
 {
-    public Guid Id { get; set; }
-    
     /// <summary>
     /// Foreign key to the symbol being referenced
     /// </summary>

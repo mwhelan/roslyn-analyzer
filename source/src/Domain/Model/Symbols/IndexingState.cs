@@ -7,8 +7,6 @@ namespace RoslynAnalyzer.Domain.Model.Symbols;
 /// </summary>
 public sealed class IndexingState : Entity
 {
-    public Guid Id { get; set; }
-    
     /// <summary>
     /// The project or solution being indexed
     /// </summary>

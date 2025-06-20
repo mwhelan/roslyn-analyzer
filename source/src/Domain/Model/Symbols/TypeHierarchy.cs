@@ -7,8 +7,6 @@ namespace RoslynAnalyzer.Domain.Model.Symbols;
 /// </summary>
 public sealed class TypeHierarchy : Entity
 {
-    public Guid Id { get; set; }
-    
     /// <summary>
     /// The symbol ID of the base type or interface
     /// </summary>

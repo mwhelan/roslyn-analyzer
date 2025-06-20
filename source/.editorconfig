@@ -86,9 +86,9 @@ dotnet_code_quality_unused_parameters = all:none
 csharp_style_namespace_declarations= file_scoped:error
 
 # var preferences
-csharp_style_var_elsewhere = false:error
-csharp_style_var_for_built_in_types = false:error
-csharp_style_var_when_type_is_apparent = true:error
+csharp_style_var_elsewhere = false:none
+csharp_style_var_for_built_in_types = false:none
+csharp_style_var_when_type_is_apparent = true:none
 
 # Expression-bodied members
 csharp_style_expression_bodied_accessors = true:error
@@ -352,6 +352,9 @@ dotnet_diagnostic.IDE0005.severity = none
 
 # IDE0046: Convert to conditional expression
 dotnet_diagnostic.IDE0046.severity = none
+
+# IDE0053: Use expression body for lambda expression
+dotnet_diagnostic.IDE0053.severity = none
 
 # IDE0058: Expression value is never used
 dotnet_diagnostic.IDE0058.severity = none

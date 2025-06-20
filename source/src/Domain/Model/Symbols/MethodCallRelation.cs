@@ -7,8 +7,6 @@ namespace RoslynAnalyzer.Domain.Model.Symbols;
 /// </summary>
 public sealed class MethodCallRelation : Entity
 {
-    public Guid Id { get; set; }
-    
     /// <summary>
     /// The symbol ID of the method making the call
     /// </summary>
