@@ -1,6 +1,6 @@
 ﻿using RoslynAnalyzer.SharedKernel;
 
-namespace Web.Api.Extensions;
+namespace RoslynAnalyzer.McpServer.Extensions;
 
 public static class ResultExtensions
 {

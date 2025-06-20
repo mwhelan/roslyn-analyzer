@@ -1,11 +1,11 @@
 ﻿using RoslynAnalyzer.Application.Abstractions.Messaging;
 using RoslynAnalyzer.Application.Todos.Create;
 using RoslynAnalyzer.Domain.Model.Todos;
+using RoslynAnalyzer.McpServer.Extensions;
+using RoslynAnalyzer.McpServer.Infrastructure;
 using RoslynAnalyzer.SharedKernel;
-using Web.Api.Extensions;
-using Web.Api.Infrastructure;
 
-namespace Web.Api.Endpoints.Todos;
+namespace RoslynAnalyzer.McpServer.Endpoints.Todos;
 
 internal sealed class Create : IEndpoint
 {
@@ -36,7 +36,7 @@ internal sealed class Create : IEndpoint
 
             Result<Guid> result = await handler.Handle(command, cancellationToken);
 
-            return result.Match(Results.Ok, CustomResults.Problem);
+            return result.Match(Results.Ok<Guid>, CustomResults.Problem);
         })
         .WithTags(Tags.Todos)
         .RequireAuthorization();

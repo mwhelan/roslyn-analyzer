@@ -1,8 +1,8 @@
 ﻿using System.Reflection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Web.Api.Endpoints;
+using RoslynAnalyzer.McpServer.Endpoints;
 
-namespace Web.Api.Extensions;
+namespace RoslynAnalyzer.McpServer.Extensions;
 
 public static class EndpointExtensions
 {

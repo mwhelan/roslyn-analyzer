@@ -5,6 +5,8 @@
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <DockerfileContext>..\..</DockerfileContext>
     <DockerComposeProjectPath>..\..\docker-compose.dcproj</DockerComposeProjectPath>
+	  <RootNamespace>RoslynAnalyzer.McpServer</RootNamespace>
+	  <AssemblyName>RoslynAnalyzer.McpServer</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

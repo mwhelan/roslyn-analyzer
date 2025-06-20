@@ -1,4 +1,4 @@
-﻿namespace Web.Api.Endpoints.Users;
+﻿namespace RoslynAnalyzer.McpServer.Endpoints.Users;
 
 internal static class Permissions
 {

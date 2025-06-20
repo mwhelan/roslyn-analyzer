@@ -1,10 +1,10 @@
 ﻿using RoslynAnalyzer.Application.Abstractions.Messaging;
 using RoslynAnalyzer.Application.Todos.Delete;
+using RoslynAnalyzer.McpServer.Extensions;
+using RoslynAnalyzer.McpServer.Infrastructure;
 using RoslynAnalyzer.SharedKernel;
-using Web.Api.Extensions;
-using Web.Api.Infrastructure;
 
-namespace Web.Api.Endpoints.Todos;
+namespace RoslynAnalyzer.McpServer.Endpoints.Todos;
 
 internal sealed class Delete : IEndpoint
 {

@@ -1,10 +1,10 @@
 ﻿using RoslynAnalyzer.Application.Abstractions.Messaging;
 using RoslynAnalyzer.Application.Users.Login;
+using RoslynAnalyzer.McpServer.Extensions;
+using RoslynAnalyzer.McpServer.Infrastructure;
 using RoslynAnalyzer.SharedKernel;
-using Web.Api.Extensions;
-using Web.Api.Infrastructure;
 
-namespace Web.Api.Endpoints.Users;
+namespace RoslynAnalyzer.McpServer.Endpoints.Users;
 
 internal sealed class Login : IEndpoint
 {
@@ -21,7 +21,7 @@ internal sealed class Login : IEndpoint
 
             Result<string> result = await handler.Handle(command, cancellationToken);
 
-            return result.Match(Results.Ok, CustomResults.Problem);
+            return result.Match(Results.Ok<string>, CustomResults.Problem);
         })
         .WithTags(Tags.Users);
     }

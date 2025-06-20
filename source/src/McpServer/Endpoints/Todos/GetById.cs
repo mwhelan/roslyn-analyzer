@@ -1,10 +1,10 @@
 ﻿using RoslynAnalyzer.Application.Abstractions.Messaging;
 using RoslynAnalyzer.Application.Todos.GetById;
+using RoslynAnalyzer.McpServer.Extensions;
+using RoslynAnalyzer.McpServer.Infrastructure;
 using RoslynAnalyzer.SharedKernel;
-using Web.Api.Extensions;
-using Web.Api.Infrastructure;
 
-namespace Web.Api.Endpoints.Todos;
+namespace RoslynAnalyzer.McpServer.Endpoints.Todos;
 
 internal sealed class GetById : IEndpoint
 {
@@ -19,7 +19,7 @@ internal sealed class GetById : IEndpoint
 
             Result<TodoResponse> result = await handler.Handle(command, cancellationToken);
 
-            return result.Match(Results.Ok, CustomResults.Problem);
+            return result.Match(Results.Ok<TodoResponse>, CustomResults.Problem);
         })
         .WithTags(Tags.Todos)
         .RequireAuthorization();

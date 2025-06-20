@@ -1,7 +1,7 @@
 ﻿using Microsoft.Extensions.Primitives;
 using Serilog.Context;
 
-namespace Web.Api.Middleware;
+namespace RoslynAnalyzer.McpServer.Middleware;
 
 public class RequestContextLoggingMiddleware(RequestDelegate next)
 {

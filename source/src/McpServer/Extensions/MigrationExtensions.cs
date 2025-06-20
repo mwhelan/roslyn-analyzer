@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using RoslynAnalyzer.Infrastructure.Database;
 
-namespace Web.Api.Extensions;
+namespace RoslynAnalyzer.McpServer.Extensions;
 
 public static class MigrationExtensions
 {

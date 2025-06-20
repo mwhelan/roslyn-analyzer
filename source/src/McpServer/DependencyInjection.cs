@@ -1,6 +1,6 @@
-﻿using Web.Api.Infrastructure;
+﻿using RoslynAnalyzer.McpServer.Infrastructure;
 
-namespace Web.Api;
+namespace RoslynAnalyzer.McpServer;
 
 public static class DependencyInjection
 {

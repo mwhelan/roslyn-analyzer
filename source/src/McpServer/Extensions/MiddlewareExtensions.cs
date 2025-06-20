@@ -1,6 +1,6 @@
-﻿using Web.Api.Middleware;
+﻿using RoslynAnalyzer.McpServer.Middleware;
 
-namespace Web.Api.Extensions;
+namespace RoslynAnalyzer.McpServer.Extensions;
 
 public static class MiddlewareExtensions
 {

@@ -1,4 +1,4 @@
-﻿namespace Web.Api.Endpoints;
+﻿namespace RoslynAnalyzer.McpServer.Endpoints;
 
 public interface IEndpoint
 {

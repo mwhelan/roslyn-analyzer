@@ -1,4 +1,4 @@
-﻿namespace Web.Api;
+﻿namespace RoslynAnalyzer.McpServer;
 
 public interface IApiMarker
 {

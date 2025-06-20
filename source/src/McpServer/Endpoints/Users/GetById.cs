@@ -1,10 +1,10 @@
 ﻿using RoslynAnalyzer.Application.Abstractions.Messaging;
 using RoslynAnalyzer.Application.Users.GetById;
+using RoslynAnalyzer.McpServer.Extensions;
+using RoslynAnalyzer.McpServer.Infrastructure;
 using RoslynAnalyzer.SharedKernel;
-using Web.Api.Extensions;
-using Web.Api.Infrastructure;
 
-namespace Web.Api.Endpoints.Users;
+namespace RoslynAnalyzer.McpServer.Endpoints.Users;
 
 internal sealed class GetById : IEndpoint
 {
@@ -19,7 +19,7 @@ internal sealed class GetById : IEndpoint
 
             Result<UserResponse> result = await handler.Handle(query, cancellationToken);
 
-            return result.Match(Results.Ok, CustomResults.Problem);
+            return result.Match(Results.Ok<UserResponse>, CustomResults.Problem);
         })
         .HasPermission(Permissions.UsersAccess)
         .WithTags(Tags.Users);

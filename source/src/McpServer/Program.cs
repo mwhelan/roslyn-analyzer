@@ -1,11 +1,11 @@
 using System.Reflection;
-using RoslynAnalyzer.Application;
-using RoslynAnalyzer.Infrastructure;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using RoslynAnalyzer.Application;
+using RoslynAnalyzer.Infrastructure;
+using RoslynAnalyzer.McpServer;
+using RoslynAnalyzer.McpServer.Extensions;
 using Serilog;
-using Web.Api;
-using Web.Api.Extensions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -52,7 +52,7 @@ app.MapControllers();
 await app.RunAsync();
 
 // REMARK: Required for functional and integration tests to work.
-namespace Web.Api
+namespace RoslynAnalyzer.McpServer
 {
     public partial class Program;
 }
