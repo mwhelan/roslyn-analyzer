@@ -540,6 +540,64 @@ The Roslyn MCP would complement, not replace, existing tools:
 
 # Technical Implementation Design
 
+## Two-Mode Analysis Architecture
+
+The RoslynAnalyzer MCP server operates in two distinct modes to balance performance with accuracy:
+
+### Mode 1: Expensive Analysis Flow (Write-Heavy)
+This mode performs comprehensive Roslyn semantic analysis and persists results to the database:
+
+1. **Initialization**: `RoslynIndexingService.InitializeIndexAsync()` loads the solution
+2. **Analysis**: Roslyn compiler APIs extract semantic information:
+   - Symbol declarations (classes, methods, properties)
+   - Symbol references (all usage locations)
+   - Call relationships (method caller/callee graphs)
+   - Type hierarchies (inheritance and interface implementations)
+   - Dependencies between namespaces and classes
+3. **Persistence**: Batch inserts into PostgreSQL with optimized indexes
+4. **Incremental Updates**: File watchers trigger partial re-analysis for changed files
+
+**Performance Characteristics**:
+- Initial analysis: 30-120 seconds for large solutions
+- Incremental updates: 1-5 seconds per file
+- Memory usage: 2-8GB depending on solution size
+
+### Mode 2: Query Flow (Read-Heavy)
+This mode serves MCP requests by querying the pre-computed database:
+
+1. **MCP Request**: Client requests symbol information (e.g., findReferences)
+2. **Cache Check**: Multi-layer caching (L1: Memory, L2: Redis)
+3. **Database Query**: Optimized SQL queries with proper indexes
+4. **Response**: Sub-second response times for most operations
+
+**Query Patterns**:
+```csharp
+// Example: Finding all references to a symbol
+var references = await context.SymbolReferences
+    .Include(r => r.Symbol)
+    .Where(r => r.Symbol.SymbolName == "UserService" && 
+               r.Symbol.Kind == SymbolKind.Class)
+    .OrderBy(r => r.FilePath)
+    .ThenBy(r => r.Line)
+    .ToListAsync();
+```
+
+### Why This Architecture?
+
+**Traditional Approach (Real-time Analysis)**:
+- Every MCP request triggers Roslyn compilation
+- 5-30 second response times
+- High memory usage per request
+- Poor user experience
+
+**Our Approach (Pre-computed + Query)**:
+- One-time expensive analysis
+- Sub-second query responses
+- Predictable memory usage
+- Excellent user experience
+
+The architecture explicitly prioritizes query performance over real-time accuracy, with incremental updates maintaining freshness.
+
 ## Persistence Strategy
 
 ### Overview
@@ -2012,6 +2070,156 @@ public class IndexOptimizationService : BackgroundService
 
 ---
 
+## DDD Architecture Decision: Data-Centric Approach
+
+### Business Domain Analysis
+
+The RoslynAnalyzer MCP server represents a **data-centric analysis service** rather than a traditional behavior-rich domain model. Our primary operations are:
+
+1. **Batch Indexing**: Write-heavy symbol processing during codebase analysis
+2. **Complex Querying**: Read-heavy relationship analysis with sophisticated joins
+3. **Performance-Critical Operations**: Sub-second response times for large codebases
+4. **Graph Traversal**: Call graphs, type hierarchies, and dependency analysis
+
+This workload profile suggests a **data-centric approach** optimized for performance rather than complex aggregate boundaries.
+
+### Repository Pattern Decision
+
+Following analysis of the template architecture and DDD principles for our specific domain:
+
+**Decision: NO repository layer - use `IApplicationDbContext` directly in handlers**
+
+**Rationale:**
+- **Template Consistency**: Existing Todo/User handlers inject `IApplicationDbContext` directly
+- **Performance Optimization**: No abstraction overhead for data-intensive operations
+- **Unit of Work**: DbContext already implements the Unit of Work pattern
+- **EF Core Access**: Direct access to Include(), complex joins, and query optimization
+- **Testing**: In-memory EF Core provider works seamlessly for testing
+
+**Example Handler Pattern:**
+```csharp
+internal sealed class FindReferencesQueryHandler(IApplicationDbContext context)
+    : IQueryHandler<FindReferencesQuery, FindReferencesResponse>
+{
+    public async Task<Result<FindReferencesResponse>> Handle(
+        FindReferencesQuery query, CancellationToken cancellationToken)
+    {
+        var references = await context.SymbolReferences
+            .Include(r => r.Symbol)
+            .Where(r => r.Symbol.SymbolName == query.SymbolName)
+            .OrderBy(r => r.FilePath)
+            .ThenBy(r => r.Line)
+            .ToListAsync(cancellationToken);
+            
+        // Map to response DTOs...
+    }
+}
+```
+
+### Entity Design Strategy
+
+**Simple Entity Model** without complex aggregate boundaries:
+
+```csharp
+// Each concept modeled as separate entity - no complex aggregates
+Domain/Model/Symbols/
+├── SymbolIndex.cs          // Central symbol entity
+├── SymbolReference.cs      // Symbol usage locations  
+├── MethodCallRelation.cs   // Caller-callee relationships
+├── TypeHierarchy.cs        // Inheritance/interface relationships
+├── DependencyRelation.cs   // Namespace/class dependencies
+└── IndexingState.cs        // Progress tracking
+```
+
+**Benefits:**
+- **Optimized for Performance**: Efficient batch writes and complex reads
+- **Simple Navigation**: EF Core handles relationships via navigation properties
+- **Flexible Querying**: Each entity can be queried independently or joined
+- **Scalable**: No aggregate size limitations
+
+### Database Strategy: PostgreSQL Optimization
+
+**Why PostgreSQL over SQLite for Data-Centric Product:**
+
+Our query patterns require sophisticated database capabilities:
+
+**Typical Query Characteristics:**
+- Complex multi-table joins for relationship analysis
+- Graph traversal queries (call graphs with 3-5 levels depth)
+- Large result sets (thousands of references per popular symbol)
+- Concurrent read queries during analysis sessions
+- Full-text search across code symbols
+
+**PostgreSQL Advantages for Our Use Case:**
+
+1. **Advanced Indexing Capabilities**:
+   - GIN/GiST indexes for complex queries
+   - Partial indexes for conditional lookups
+   - Composite indexes for multi-column optimization
+
+2. **Query Optimization**:
+   - Superior query planner for complex joins
+   - Better statistics and cost estimation
+   - Parallel query execution
+
+3. **Concurrency & Performance**:
+   - Better read performance under concurrent load
+   - Advanced locking mechanisms
+   - Connection pooling optimization
+
+4. **Advanced Features**:
+   - JSON support for storing complex symbol metadata
+   - Full-text search capabilities for future features
+   - Window functions for analytics queries
+   - Common Table Expressions (CTEs) for recursive queries
+
+**Critical Index Strategy:**
+
+```sql
+-- Primary symbol lookups (most frequent queries)
+CREATE INDEX IX_Symbols_Name_Kind ON Symbols (SymbolName, Kind);
+CREATE INDEX IX_Symbols_FullyQualified ON Symbols (FullyQualifiedName);
+
+-- File-based navigation and location queries
+CREATE INDEX IX_References_File_Line ON SymbolReferences (FilePath, Line);
+CREATE INDEX IX_Symbols_Declaration_File ON Symbols (DeclarationFile);
+
+-- Call graph traversal (performance critical for deep analysis)
+CREATE INDEX IX_MethodCalls_Caller ON MethodCallRelations (CallerSymbolId);
+CREATE INDEX IX_MethodCalls_Callee ON MethodCallRelations (CalleeSymbolId);
+CREATE INDEX IX_MethodCalls_Bidirectional ON MethodCallRelations (CallerSymbolId, CalleeSymbolId);
+
+-- Type hierarchy navigation
+CREATE INDEX IX_TypeHierarchy_Base ON TypeHierarchies (BaseSymbolId);
+CREATE INDEX IX_TypeHierarchy_Derived ON TypeHierarchies (DerivedSymbolId);
+
+-- Dependency analysis
+CREATE INDEX IX_Dependencies_From_To ON DependencyRelations (FromSymbolId, ToSymbolId);
+
+-- Project-scoped queries
+CREATE INDEX IX_Symbols_Project_Kind ON Symbols (ProjectId, Kind) 
+    WHERE DeclarationFile IS NOT NULL;
+
+-- Usage pattern analysis
+CREATE INDEX IX_References_Kind ON SymbolReferences (UsageKind);
+```
+
+**Performance Expectations:**
+- Symbol name lookup: < 10ms (with proper indexes)
+- Call graph traversal (depth 3): < 50ms  
+- Large reference queries (1000+ results): < 100ms
+- Type hierarchy navigation: < 25ms
+- Batch symbol insertion: 1000 symbols < 1 second
+
+**SQLite Limitations for Our Use Case:**
+- Poor performance on complex multi-table joins
+- Limited indexing capabilities
+- No advanced query optimization
+- Single-writer limitation affects batch operations
+- No JSON functions or advanced features
+
+---
+
 ## Technology Stack
 
 ### Core Dependencies
@@ -2397,18 +2605,24 @@ CREATE INDEX IX_References_Kind ON SymbolReferences (UsageKind);
 
 This technical design extends the original Roslyn MCP specification with a concrete implementation strategy that addresses the key performance and architectural challenges:
 
-1. **Persistence Strategy**: Dual-layer approach with PostgreSQL for durable storage and Redis for hot caching, eliminating the need for expensive real-time analysis on every query. PostgreSQL provides superior performance for complex queries and can be switched to SQLite later via EF Core abstraction for deployment scenarios.
+1. **Two-Mode Architecture**: Separates expensive Roslyn analysis (Mode 1) from fast database queries (Mode 2), ensuring sub-second response times for MCP operations while maintaining accuracy through incremental updates.
 
-2. **Clean Architecture**: Clear separation of concerns with Domain, Infrastructure, Application, and McpServer layers, making the system maintainable and testable.
+2. **Data-Centric DDD Approach**: Recognizes that our domain is fundamentally about data analysis and querying, leading to the decision to use `IApplicationDbContext` directly in handlers rather than adding repository abstractions that would hinder performance.
 
-3. **Development Approach**: Build Roslyn features alongside existing template code (Todo/User domains) to leverage proven CQRS patterns and architectural examples, removing template code only after Roslyn implementation is complete.
+3. **PostgreSQL for Complex Queries**: Selected PostgreSQL over SQLite due to superior query optimization, advanced indexing capabilities, and better performance for our complex multi-table joins and graph traversal queries.
 
-4. **Custom CQRS Implementation**: Following best practices without external dependencies, using the Result pattern for consistent error handling and domain events for decoupled communication.
+4. **Full Implementation Over Walking Skeleton**: Given our robust test infrastructure and TestAssets.CustomersApi as predictable test data, we skip the traditional walking skeleton approach in favor of building the complete Roslyn implementation immediately. This provides:
+   - Real feedback about integration complexity
+   - Immediate validation against known code structures
+   - No throwaway mock code
+   - Better architectural decisions based on actual requirements
 
-5. **SharedKernel Integration**: Leveraging proven patterns like Result<T>, Error types, and domain events to ensure consistency and reliability across the application.
+5. **Clean Architecture with Pragmatic Choices**: Clear separation of concerns with Domain, Infrastructure, Application, and McpServer layers, while making pragmatic decisions like direct DbContext usage where it improves performance and maintainability.
 
-6. **Performance Optimizations**: Multi-level caching, incremental updates, background processing, and query optimization ensure sub-second response times for most operations.
+6. **Custom CQRS Implementation**: Following best practices without external dependencies, using the Result pattern for consistent error handling and domain events for decoupled communication.
 
-7. **Technology Stack**: Carefully selected packages that provide robust functionality while maintaining compatibility with .NET 9 and modern development practices, avoiding commercial dependencies where possible.
+7. **Performance-First Design**: Multi-level caching (Memory + Redis), optimized database indexes, batch processing, and incremental updates ensure the system scales to large codebases while maintaining responsiveness.
 
-The design prioritizes performance without sacrificing accuracy, using pre-computed indexes where possible but falling back to real-time analysis when needed. This approach delivers the immediate value promised in the original specification while building a foundation for future enhancements.
+8. **TestAssets.CustomersApi Validation**: Using a real ASP.NET 9 API project as our test subject provides predictable, verifiable results for integration testing, ensuring our Roslyn analysis produces accurate results.
+
+The design prioritizes performance and accuracy equally, using pre-computed indexes for speed while maintaining freshness through incremental updates. This approach delivers immediate value while building a foundation that can evolve with changing requirements.

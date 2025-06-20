@@ -8,10 +8,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using RoslynAnalyzer.Application.Abstractions.Authentication;
 using RoslynAnalyzer.Application.Abstractions.Data;
+using RoslynAnalyzer.Application.Abstractions.Roslyn;
 using RoslynAnalyzer.Infrastructure.Authentication;
 using RoslynAnalyzer.Infrastructure.Authorization;
 using RoslynAnalyzer.Infrastructure.Database;
 using RoslynAnalyzer.Infrastructure.DomainEvents;
+using RoslynAnalyzer.Infrastructure.Roslyn;
 using RoslynAnalyzer.Infrastructure.Time;
 using RoslynAnalyzer.SharedKernel;
 
@@ -34,6 +36,11 @@ public static class DependencyInjection
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
 
         services.AddTransient<IDomainEventsDispatcher, DomainEventsDispatcher>();
+
+        // Roslyn services
+        services.AddSingleton<IWorkspaceService, WorkspaceService>();
+        services.AddScoped<ICompilationService, CompilationService>();
+        services.AddScoped<ISymbolIndexingService, SymbolIndexingService>();
 
         return services;
     }
