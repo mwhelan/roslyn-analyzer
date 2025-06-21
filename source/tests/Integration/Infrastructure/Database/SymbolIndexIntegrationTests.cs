@@ -1,6 +1,6 @@
 using RoslynAnalyzer.Application.Abstractions.Data;
 using RoslynAnalyzer.Domain.Model.Symbols;
-using Tests.Common.RoslynAnalyzer.Builders;
+using Tests.Common.RoslynAnalyzer.Builders.Symbols;
 using Tests.Common.RoslynAnalyzer.Database;
 using Tests.Integration.RoslynAnalyzer.TestFramework;
 

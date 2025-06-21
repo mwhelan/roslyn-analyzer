@@ -19,7 +19,7 @@ namespace Infrastructure.Database.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("public")
-                .HasAnnotation("ProductVersion", "8.0.12")
+                .HasAnnotation("ProductVersion", "8.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -110,8 +110,8 @@ namespace Infrastructure.Database.Migrations
 
                     b.Property<string>("ProjectId")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
                         .HasColumnName("project_id");
 
                     b.Property<string>("SolutionPath")
@@ -249,8 +249,8 @@ namespace Infrastructure.Database.Migrations
 
                     b.Property<string>("ProjectId")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
                         .HasColumnName("project_id");
 
                     b.Property<string>("SymbolName")
@@ -269,7 +269,6 @@ namespace Infrastructure.Database.Migrations
                         .HasDatabaseName("ix_symbol_indexes_file_content_hash");
 
                     b.HasIndex("FullyQualifiedName")
-                        .IsUnique()
                         .HasDatabaseName("ix_symbol_indexes_fully_qualified_name");
 
                     b.HasIndex("SymbolName")

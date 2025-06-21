@@ -15,24 +15,32 @@ public sealed class SymbolIndexingWalker : CSharpSyntaxWalker
     private readonly string _projectId;
     private readonly string _filePath;
     private readonly ILogger<SymbolIndexingWalker> _logger;
+    private readonly bool _symbolsOnly;
 
     public List<SymbolIndex> DiscoveredSymbols { get; } = new();
     public List<SymbolReference> DiscoveredReferences { get; } = new();
     public List<MethodCallRelation> DiscoveredMethodCalls { get; } = new();
     public List<TypeHierarchy> DiscoveredTypeHierarchies { get; } = new();
     public List<DependencyRelation> DiscoveredDependencies { get; } = new();
+    
+    // Lookup to map symbols to their SymbolIndex entities for proper relationships
+    private readonly Dictionary<string, SymbolIndex> _symbolLookup;
 
     public SymbolIndexingWalker(
         SemanticModel semanticModel,
         string projectId,
         string filePath,
-        ILogger<SymbolIndexingWalker> logger)
+        ILogger<SymbolIndexingWalker> logger,
+        Dictionary<string, SymbolIndex>? sharedSymbolLookup = null,
+        bool symbolsOnly = false)
         : base(SyntaxWalkerDepth.Node)
     {
         _semanticModel = semanticModel;
         _projectId = projectId;
         _filePath = filePath;
         _logger = logger;
+        _symbolLookup = sharedSymbolLookup ?? new Dictionary<string, SymbolIndex>();
+        _symbolsOnly = symbolsOnly;
     }
 
     public override void VisitClassDeclaration(ClassDeclarationSyntax node)
@@ -42,11 +50,16 @@ public sealed class SymbolIndexingWalker : CSharpSyntaxWalker
             var symbol = _semanticModel.GetDeclaredSymbol(node);
             if (symbol != null)
             {
-                var symbolIndex = CreateSymbolIndex(symbol, node, Domain.Model.Symbols.SymbolKind.Class);
-                DiscoveredSymbols.Add(symbolIndex);
+                var symbolKey = GetSymbolKey(symbol);
+                if (!_symbolLookup.ContainsKey(symbolKey))
+                {
+                    var symbolIndex = CreateSymbolIndex(symbol, node, Domain.Model.Symbols.SymbolKind.Class);
+                    DiscoveredSymbols.Add(symbolIndex);
+                    _symbolLookup[symbolKey] = symbolIndex;
+                }
 
-                // Track inheritance relationships
-                if (node.BaseList != null)
+                // Track inheritance relationships (only in second pass)
+                if (!_symbolsOnly && node.BaseList != null)
                 {
                     foreach (var baseType in node.BaseList.Types)
                     {
@@ -78,8 +91,13 @@ public sealed class SymbolIndexingWalker : CSharpSyntaxWalker
             var symbol = _semanticModel.GetDeclaredSymbol(node);
             if (symbol != null)
             {
-                var symbolIndex = CreateSymbolIndex(symbol, node, Domain.Model.Symbols.SymbolKind.Interface);
-                DiscoveredSymbols.Add(symbolIndex);
+                var symbolKey = GetSymbolKey(symbol);
+                if (!_symbolLookup.ContainsKey(symbolKey))
+                {
+                    var symbolIndex = CreateSymbolIndex(symbol, node, Domain.Model.Symbols.SymbolKind.Interface);
+                    DiscoveredSymbols.Add(symbolIndex);
+                    _symbolLookup[symbolKey] = symbolIndex;
+                }
             }
         }
         catch (Exception ex)
@@ -98,8 +116,13 @@ public sealed class SymbolIndexingWalker : CSharpSyntaxWalker
             var symbol = _semanticModel.GetDeclaredSymbol(node);
             if (symbol != null)
             {
-                var symbolIndex = CreateSymbolIndex(symbol, node, Domain.Model.Symbols.SymbolKind.Method);
-                DiscoveredSymbols.Add(symbolIndex);
+                var symbolKey = GetSymbolKey(symbol);
+                if (!_symbolLookup.ContainsKey(symbolKey))
+                {
+                    var symbolIndex = CreateSymbolIndex(symbol, node, Domain.Model.Symbols.SymbolKind.Method);
+                    DiscoveredSymbols.Add(symbolIndex);
+                    _symbolLookup[symbolKey] = symbolIndex;
+                }
             }
         }
         catch (Exception ex)
@@ -118,8 +141,13 @@ public sealed class SymbolIndexingWalker : CSharpSyntaxWalker
             var symbol = _semanticModel.GetDeclaredSymbol(node);
             if (symbol != null)
             {
-                var symbolIndex = CreateSymbolIndex(symbol, node, Domain.Model.Symbols.SymbolKind.Property);
-                DiscoveredSymbols.Add(symbolIndex);
+                var symbolKey = GetSymbolKey(symbol);
+                if (!_symbolLookup.ContainsKey(symbolKey))
+                {
+                    var symbolIndex = CreateSymbolIndex(symbol, node, Domain.Model.Symbols.SymbolKind.Property);
+                    DiscoveredSymbols.Add(symbolIndex);
+                    _symbolLookup[symbolKey] = symbolIndex;
+                }
             }
         }
         catch (Exception ex)
@@ -138,21 +166,24 @@ public sealed class SymbolIndexingWalker : CSharpSyntaxWalker
             var symbolInfo = _semanticModel.GetSymbolInfo(node);
             if (symbolInfo.Symbol is IMethodSymbol methodSymbol)
             {
-                // Create symbol reference for the method call
+                // Create symbol reference for the method call (in both passes)
                 var reference = CreateSymbolReference(node, ReferenceKind.Call);
                 if (reference != null)
                 {
                     DiscoveredReferences.Add(reference);
                 }
 
-                // Try to find the containing method to create a method call relation
-                var containingMethod = GetContainingMethod(node);
-                if (containingMethod != null)
+                // Try to find the containing method to create a method call relation (only in second pass)
+                if (!_symbolsOnly)
                 {
-                    var methodCall = CreateMethodCallRelation(containingMethod, methodSymbol, node);
-                    if (methodCall != null)
+                    var containingMethod = GetContainingMethod(node);
+                    if (containingMethod != null)
                     {
-                        DiscoveredMethodCalls.Add(methodCall);
+                        var methodCall = CreateMethodCallRelation(containingMethod, methodSymbol, node);
+                        if (methodCall != null)
+                        {
+                            DiscoveredMethodCalls.Add(methodCall);
+                        }
                     }
                 }
             }
@@ -215,15 +246,30 @@ public sealed class SymbolIndexingWalker : CSharpSyntaxWalker
         var location = node.GetLocation();
         var lineSpan = location.GetLineSpan();
 
+        // Get the symbol being referenced
+        var symbolInfo = _semanticModel.GetSymbolInfo(node);
+        if (symbolInfo.Symbol == null)
+        {
+            return null;
+        }
+
+        // Try to find the corresponding SymbolIndex
+        var symbolKey = GetSymbolKey(symbolInfo.Symbol);
+        if (!_symbolLookup.TryGetValue(symbolKey, out var symbolIndex))
+        {
+            // Symbol not found in our lookup - might be external reference
+            // For now, skip external references
+            return null;
+        }
+
         // Get code snippet with context
         var codeSnippet = GetCodeSnippet(node);
 
-        return new SymbolReference
+        var reference = new SymbolReference
         {
             Id = Guid.NewGuid(),
-            // Note: SymbolIndexId should be linked to existing symbol, but for now we'll create a new ID
-            // This would need to be resolved in a proper implementation
-            SymbolIndexId = Guid.NewGuid(),
+            SymbolIndexId = symbolIndex.Id,
+            // Don't set navigation property - let EF Core handle it
             FilePath = _filePath,
             Line = lineSpan.StartLinePosition.Line + 1,
             Column = lineSpan.StartLinePosition.Character + 1,
@@ -231,12 +277,28 @@ public sealed class SymbolIndexingWalker : CSharpSyntaxWalker
             CodeSnippet = codeSnippet,
             ContextJson = EmptyJson
         };
+
+        return reference;
     }
 
     private TypeHierarchy? CreateTypeHierarchy(INamedTypeSymbol derivedType, INamedTypeSymbol baseType)
     {
-        var derivedId = GenerateSymbolGuid(derivedType);
-        var baseId = GenerateSymbolGuid(baseType);
+        // Try to find the corresponding SymbolIndex entities
+        var derivedKey = GetSymbolKey(derivedType);
+        var baseKey = GetSymbolKey(baseType);
+        
+        if (!_symbolLookup.TryGetValue(derivedKey, out var derivedSymbol))
+        {
+            // Derived type not found in our symbols - skip this relationship
+            return null;
+        }
+        
+        if (!_symbolLookup.TryGetValue(baseKey, out var baseSymbol))
+        {
+            // Base type might be external (like ControllerBase, System.Object) - skip for now
+            // We only track inheritance relationships within the analyzed project
+            return null;
+        }
 
         var relationshipKind = baseType.TypeKind == TypeKind.Interface
             ? TypeRelationshipKind.Implementation
@@ -245,8 +307,9 @@ public sealed class SymbolIndexingWalker : CSharpSyntaxWalker
         return new TypeHierarchy
         {
             Id = Guid.NewGuid(),
-            DerivedSymbolId = derivedId,
-            BaseSymbolId = baseId,
+            DerivedSymbolId = derivedSymbol.Id,
+            BaseSymbolId = baseSymbol.Id,
+            // Don't set navigation properties - let EF Core handle them
             RelationshipKind = relationshipKind,
             IsDirect = true,
             Depth = 0
@@ -255,19 +318,35 @@ public sealed class SymbolIndexingWalker : CSharpSyntaxWalker
 
     private MethodCallRelation? CreateMethodCallRelation(IMethodSymbol caller, IMethodSymbol callee, SyntaxNode callSite)
     {
-        var callerId = GenerateSymbolGuid(caller);
-        var calleeId = GenerateSymbolGuid(callee);
+        // Try to find the corresponding SymbolIndex entities
+        var callerKey = GetSymbolKey(caller);
+        var calleeKey = GetSymbolKey(callee);
+        
+        if (!_symbolLookup.TryGetValue(callerKey, out var callerSymbol))
+        {
+            // Caller not found in our symbols - skip this relationship
+            return null;
+        }
+        
+        if (!_symbolLookup.TryGetValue(calleeKey, out var calleeSymbol))
+        {
+            // Callee might be external method - skip for now
+            return null;
+        }
+
         var location = callSite.GetLocation();
         var lineSpan = location.GetLineSpan();
 
         return new MethodCallRelation
         {
             Id = Guid.NewGuid(),
-            CallerSymbolId = callerId,
-            CalleeSymbolId = calleeId,
+            CallerSymbolId = callerSymbol.Id,
+            CalleeSymbolId = calleeSymbol.Id,
+            // Don't set navigation properties - let EF Core handle them
             FilePath = _filePath,
             Line = lineSpan.StartLinePosition.Line + 1,
             Column = lineSpan.StartLinePosition.Character + 1,
+            IsDirectCall = DetermineCallType(callee) == CallType.Direct,
             CallType = DetermineCallType(callee),
             IsAwaited = IsAwaitedCall(callSite)
         };
@@ -284,19 +363,11 @@ public sealed class SymbolIndexingWalker : CSharpSyntaxWalker
         return null;
     }
 
-    private Guid GenerateSymbolGuid(ISymbol symbol)
+    private string GetSymbolKey(ISymbol symbol)
     {
-        // Create a deterministic GUID based on the symbol's fully qualified name and kind
+        // Create a consistent key for symbol lookup
         var kind = MapSymbolKind(symbol);
-        var symbolKey = $"{symbol.ToDisplayString()}_{kind}_{_projectId}";
-
-        // Use SHA256 hash to create deterministic GUID (more secure than MD5)
-        var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(symbolKey));
-
-        // Take first 16 bytes for GUID
-        var guidBytes = new byte[16];
-        Array.Copy(hash, guidBytes, 16);
-        return new Guid(guidBytes);
+        return $"{symbol.ToDisplayString()}_{kind}_{_projectId}";
     }
 
     private Domain.Model.Symbols.SymbolKind MapSymbolKind(ISymbol symbol)

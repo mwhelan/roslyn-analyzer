@@ -17,6 +17,12 @@ public class PostgresDbFactory : IDbFactory, IAsyncDisposable
     private Respawner? _respawner;
 
     public string ConnectionString => _container?.GetConnectionString() ?? throw new InvalidOperationException("Container not initialized");
+    
+    /// <summary>
+    /// Gets the external connection string for MCP server access
+    /// Maps to localhost:15432 for external connections
+    /// </summary>
+    public string ExternalConnectionString => "postgresql://testuser:testpass@localhost:15432/testdb";
 
     public PostgresDbFactory()
     {

@@ -8,11 +8,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using RoslynAnalyzer.Application.Abstractions.Authentication;
 using RoslynAnalyzer.Application.Abstractions.Data;
+using RoslynAnalyzer.Application.Abstractions.IO;
 using RoslynAnalyzer.Application.Abstractions.Roslyn;
 using RoslynAnalyzer.Infrastructure.Authentication;
 using RoslynAnalyzer.Infrastructure.Authorization;
 using RoslynAnalyzer.Infrastructure.Database;
 using RoslynAnalyzer.Infrastructure.DomainEvents;
+using RoslynAnalyzer.Infrastructure.IO;
 using RoslynAnalyzer.Infrastructure.Roslyn;
 using RoslynAnalyzer.Infrastructure.Time;
 using RoslynAnalyzer.SharedKernel;
@@ -37,10 +39,16 @@ public static class DependencyInjection
 
         services.AddTransient<IDomainEventsDispatcher, DomainEventsDispatcher>();
 
-        // Roslyn services
+        services.AddSingleton<IFileSystem, FileSystem>();
+
+        // Roslyn services with cohesive boundaries
         services.AddSingleton<IWorkspaceService, WorkspaceService>();
         services.AddScoped<ICompilationService, CompilationService>();
-        services.AddScoped<ISymbolIndexingService, SymbolIndexingService>();
+        
+        // New cohesive design - single responsibilities
+        services.AddScoped<ISolutionLoader, SolutionLoader>();
+        services.AddScoped<ISolutionAnalyzer, SolutionAnalyzer>();
+        services.AddScoped<ISymbolIndexRepository, SymbolIndexRepository>();
 
         return services;
     }

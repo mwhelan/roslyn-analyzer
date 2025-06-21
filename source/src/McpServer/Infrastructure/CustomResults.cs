@@ -4,6 +4,14 @@ namespace RoslynAnalyzer.McpServer.Infrastructure;
 
 public static class CustomResults
 {
+    public static IResult Problem(string title, string detail, int statusCode = 400)
+    {
+        return Results.Problem(
+            title: title,
+            detail: detail,
+            statusCode: statusCode);
+    }
+
     public static IResult Problem(Result result)
     {
         if (result.IsSuccess)

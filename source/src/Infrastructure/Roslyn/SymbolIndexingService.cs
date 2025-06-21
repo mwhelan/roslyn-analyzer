@@ -141,6 +141,17 @@ public sealed class SymbolIndexingService : ISymbolIndexingService
             // Get all documents in the project
             var documents = await _workspaceService.GetDocumentsAsync(project.Id, cancellationToken);
 
+            // Collect all symbols and relationships from all documents first
+            var aggregatedSymbols = new List<SymbolIndex>();
+            var aggregatedReferences = new List<SymbolReference>();
+            var aggregatedMethodCalls = new List<MethodCallRelation>();
+            var aggregatedTypeHierarchies = new List<TypeHierarchy>();
+            var aggregatedDependencies = new List<DependencyRelation>();
+            
+            // Shared symbol lookup across all documents in the project
+            var sharedSymbolLookup = new Dictionary<string, SymbolIndex>();
+
+            // Process all documents and collect entities
             foreach (var document in documents)
             {
                 if (cancellationToken.IsCancellationRequested)
@@ -148,18 +159,29 @@ public sealed class SymbolIndexingService : ISymbolIndexingService
                     break;
                 }
 
-                var documentResult = await IndexDocumentAsync(document, project.Id.ToString(), cancellationToken);
-                symbolsIndexed += documentResult.SymbolsIndexed;
-                referencesIndexed += documentResult.ReferencesIndexed;
-                relationshipsIndexed += documentResult.RelationshipsIndexed;
-
-                // Update progress occasionally
-                if (symbolsIndexed % 10 == 0)
+                var walker = await CreateWalkerForDocumentAsync(document, project.Id.ToString(), sharedSymbolLookup, cancellationToken);
+                if (walker != null)
                 {
-                    indexingState.LastUpdated = DateTime.UtcNow;
-                    await _dbContext.SaveChangesAsync(cancellationToken);
+                    aggregatedSymbols.AddRange(walker.DiscoveredSymbols);
+                    aggregatedReferences.AddRange(walker.DiscoveredReferences);
+                    aggregatedMethodCalls.AddRange(walker.DiscoveredMethodCalls);
+                    aggregatedTypeHierarchies.AddRange(walker.DiscoveredTypeHierarchies);
+                    aggregatedDependencies.AddRange(walker.DiscoveredDependencies);
                 }
             }
+
+            // Batch insert all collected entities
+            await BatchInsertAllEntitiesAsync(
+                aggregatedSymbols,
+                aggregatedReferences,
+                aggregatedMethodCalls,
+                aggregatedTypeHierarchies,
+                aggregatedDependencies,
+                cancellationToken);
+
+            symbolsIndexed = aggregatedSymbols.Count;
+            referencesIndexed = aggregatedReferences.Count;
+            relationshipsIndexed = aggregatedMethodCalls.Count + aggregatedTypeHierarchies.Count + aggregatedDependencies.Count;
 
             return IndexingResult.CreateSuccess(TimeSpan.Zero, symbolsIndexed, referencesIndexed, relationshipsIndexed);
         }
@@ -173,26 +195,27 @@ public sealed class SymbolIndexingService : ISymbolIndexingService
         }
     }
 
-    private async Task<IndexingResult> IndexDocumentAsync(
+    private async Task<SymbolIndexingWalker?> CreateWalkerForDocumentAsync(
         Microsoft.CodeAnalysis.Document document, 
         string projectId,
+        Dictionary<string, SymbolIndex> sharedSymbolLookup,
         CancellationToken cancellationToken)
     {
         try
         {
             if (document.FilePath == null)
             {
-                return IndexingResult.CreateSuccess(TimeSpan.Zero, 0, 0, 0);
+                return null;
             }
 
-            _logger.LogDebug("Indexing document: {DocumentPath}", document.FilePath);
+            _logger.LogDebug("Processing document: {DocumentPath}", document.FilePath);
 
             // Get the semantic model
             var semanticModel = await _compilationService.GetSemanticModelAsync(document, cancellationToken);
             if (semanticModel == null)
             {
                 _logger.LogWarning("Could not get semantic model for {DocumentPath}", document.FilePath);
-                return IndexingResult.CreateSuccess(TimeSpan.Zero, 0, 0, 0);
+                return null;
             }
 
             // Get the syntax tree root
@@ -207,31 +230,27 @@ public sealed class SymbolIndexingService : ISymbolIndexingService
                 semanticModel, 
                 projectId, 
                 document.FilePath,
-                walkerLogger);
+                walkerLogger,
+                sharedSymbolLookup);
 
             walker.Visit(root);
 
-            // Batch insert the discovered symbols and relationships
-            await BatchInsertSymbolsAsync(walker, cancellationToken);
-
-            var totalRelationships = walker.DiscoveredMethodCalls.Count + 
-                                   walker.DiscoveredTypeHierarchies.Count + 
-                                   walker.DiscoveredDependencies.Count;
-
-            return IndexingResult.CreateSuccess(
-                TimeSpan.Zero, 
-                walker.DiscoveredSymbols.Count, 
-                walker.DiscoveredReferences.Count, 
-                totalRelationships);
+            return walker;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error indexing document {DocumentPath}", document.FilePath ?? "unknown");
-            return IndexingResult.CreateFailure(ex.Message, TimeSpan.Zero);
+            _logger.LogError(ex, "Error processing document {DocumentPath}", document.FilePath ?? "unknown");
+            return null;
         }
     }
 
-    private async Task BatchInsertSymbolsAsync(SymbolIndexingWalker walker, CancellationToken cancellationToken)
+    private async Task BatchInsertAllEntitiesAsync(
+        List<SymbolIndex> symbols,
+        List<SymbolReference> references,
+        List<MethodCallRelation> methodCalls,
+        List<TypeHierarchy> typeHierarchies,
+        List<DependencyRelation> dependencies,
+        CancellationToken cancellationToken)
     {
         // Use a transaction for consistency
         var dbContext = (Microsoft.EntityFrameworkCore.DbContext)_dbContext;
@@ -240,49 +259,66 @@ public sealed class SymbolIndexingService : ISymbolIndexingService
         try
         {
             // Insert symbols
-            if (walker.DiscoveredSymbols.Any())
+            if (symbols.Any())
             {
-                _dbContext.SymbolIndexes.AddRange(walker.DiscoveredSymbols);
+                _dbContext.SymbolIndexes.AddRange(symbols);
             }
 
             // Insert references
-            if (walker.DiscoveredReferences.Any())
+            if (references.Any())
             {
-                _dbContext.SymbolReferences.AddRange(walker.DiscoveredReferences);
+                _dbContext.SymbolReferences.AddRange(references);
             }
 
             // Insert method call relations
-            if (walker.DiscoveredMethodCalls.Any())
+            if (methodCalls.Any())
             {
-                _dbContext.MethodCallRelations.AddRange(walker.DiscoveredMethodCalls);
+                _dbContext.MethodCallRelations.AddRange(methodCalls);
             }
 
             // Insert type hierarchies
-            if (walker.DiscoveredTypeHierarchies.Any())
+            if (typeHierarchies.Any())
             {
-                _dbContext.TypeHierarchies.AddRange(walker.DiscoveredTypeHierarchies);
+                _dbContext.TypeHierarchies.AddRange(typeHierarchies);
             }
 
             // Insert dependencies
-            if (walker.DiscoveredDependencies.Any())
+            if (dependencies.Any())
             {
-                _dbContext.DependencyRelations.AddRange(walker.DiscoveredDependencies);
+                _dbContext.DependencyRelations.AddRange(dependencies);
             }
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
             _logger.LogDebug("Inserted {Symbols} symbols, {References} references, {Calls} method calls, {Types} type hierarchies",
-                walker.DiscoveredSymbols.Count,
-                walker.DiscoveredReferences.Count,
-                walker.DiscoveredMethodCalls.Count,
-                walker.DiscoveredTypeHierarchies.Count);
+                symbols.Count,
+                references.Count,
+                methodCalls.Count,
+                typeHierarchies.Count);
         }
         catch (Exception ex)
         {
             await transaction.RollbackAsync(cancellationToken);
-            _logger.LogError(ex, "Failed to insert symbols in batch");
-            throw new InvalidOperationException("Symbol indexing failed during batch insert", ex);
+            _logger.LogError(ex, "Failed to insert symbols in batch. Symbols: {SymbolCount}, References: {ReferenceCount}, MethodCalls: {MethodCallCount}, TypeHierarchies: {TypeHierarchyCount}",
+                symbols.Count,
+                references.Count,
+                methodCalls.Count,
+                typeHierarchies.Count);
+            
+            // Log detailed entity information for debugging
+            _logger.LogDebug("Sample symbols: {@Symbols}", symbols.Take(3));
+            _logger.LogDebug("Sample references: {@References}", references.Take(3));
+            
+            // Log inner exception details
+            var innerException = ex;
+            while (innerException != null)
+            {
+                _logger.LogError("Exception: {ExceptionType}: {Message}", innerException.GetType().Name, innerException.Message);
+                innerException = innerException.InnerException;
+            }
+            
+            throw new InvalidOperationException($"Symbol indexing failed during batch insert: {ex.Message}", ex);
         }
     }
 }

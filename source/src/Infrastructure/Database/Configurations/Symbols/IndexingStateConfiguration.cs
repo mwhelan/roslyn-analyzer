@@ -11,7 +11,7 @@ internal sealed class IndexingStateConfiguration : IEntityTypeConfiguration<Inde
         builder.HasKey(i => i.Id);
 
         builder.Property(i => i.ProjectId)
-            .HasMaxLength(100)
+            .HasMaxLength(500)
             .IsRequired();
 
         builder.Property(i => i.SolutionPath)

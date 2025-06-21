@@ -1,7 +1,7 @@
 using RoslynAnalyzer.Domain.Model.Symbols;
 using TestStack.Dossier;
 
-namespace Tests.Common.RoslynAnalyzer.Builders;
+namespace Tests.Common.RoslynAnalyzer.Builders.Symbols;
 
 public class SymbolIndexBuilder : TestDataBuilder<SymbolIndex, SymbolIndexBuilder>
 {

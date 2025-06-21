@@ -19,7 +19,7 @@ internal sealed class SymbolIndexConfiguration : IEntityTypeConfiguration<Symbol
             .IsRequired();
 
         builder.Property(s => s.ProjectId)
-            .HasMaxLength(100)
+            .HasMaxLength(500)
             .IsRequired();
 
         builder.Property(s => s.DeclarationFile)
@@ -31,8 +31,7 @@ internal sealed class SymbolIndexConfiguration : IEntityTypeConfiguration<Symbol
             .IsRequired();
 
         // Indexes for performance as defined in technical spec
-        builder.HasIndex(s => s.FullyQualifiedName)
-            .IsUnique();
+        builder.HasIndex(s => s.FullyQualifiedName);
 
         builder.HasIndex(s => s.SymbolName);
 
