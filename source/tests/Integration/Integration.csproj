@@ -44,4 +44,12 @@
 		<Using Include="Xunit" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="Symbols\" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Folder Include="Application\Features\" />
+	</ItemGroup>
+
 </Project>
