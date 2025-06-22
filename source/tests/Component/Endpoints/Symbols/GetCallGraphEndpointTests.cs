@@ -1,9 +1,9 @@
 using System.Net;
 using RoslynAnalyzer.Application.Features.Symbols.GetCallGraph;
-using RoslynAnalyzer.Domain.Model.Symbols;
 using Tests.Common.RoslynAnalyzer.Builders.Symbols;
 using Tests.Common.RoslynAnalyzer.Database;
 using Tests.Component.RoslynAnalyzer.TestFramework;
+using Tests.Component.RoslynAnalyzer.TestFramework.Api;
 
 namespace Tests.Component.RoslynAnalyzer.Endpoints.Symbols;
 
@@ -11,7 +11,7 @@ namespace Tests.Component.RoslynAnalyzer.Endpoints.Symbols;
 /// Component tests for GetCallGraph endpoint testing complete HTTP request/response cycles
 /// with real database. Tests CQRS handlers, validation, error handling, and protocol compliance.
 /// </summary>
-public sealed class GetCallGraphEndpointTests : ComponentTestsFor<HttpClient>
+public class GetCallGraphEndpointTests : ComponentTestsFor<HttpClient>
 {
     public GetCallGraphEndpointTests(AssemblyFixture assemblyFixture) : base(assemblyFixture)
     {

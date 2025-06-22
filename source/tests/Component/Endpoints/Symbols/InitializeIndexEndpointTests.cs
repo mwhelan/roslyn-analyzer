@@ -1,10 +1,8 @@
 using System.Net;
-using System.Text;
-using System.Text.Json;
 using RoslynAnalyzer.Application.Features.Symbols.InitializeIndex;
 using RoslynAnalyzer.McpServer.Endpoints.Symbols;
-using Tests.Common.RoslynAnalyzer.Database;
 using Tests.Component.RoslynAnalyzer.TestFramework;
+using Tests.Component.RoslynAnalyzer.TestFramework.Api;
 
 namespace Tests.Component.RoslynAnalyzer.Endpoints.Symbols;
 
@@ -12,7 +10,7 @@ namespace Tests.Component.RoslynAnalyzer.Endpoints.Symbols;
 /// Component tests for InitializeIndex endpoint testing complete HTTP request/response cycles
 /// with real database. Tests CQRS handlers, validation, error handling, and protocol compliance.
 /// </summary>
-public sealed class InitializeIndexEndpointTests : ComponentTestsFor<HttpClient>
+public class InitializeIndexEndpointTests : ComponentTestsFor<HttpClient>
 {
     public InitializeIndexEndpointTests(AssemblyFixture assemblyFixture) : base(assemblyFixture)
     {
@@ -22,8 +20,7 @@ public sealed class InitializeIndexEndpointTests : ComponentTestsFor<HttpClient>
     public async Task GivenEmptySolutionPath_WhenInitializeIndex_ThenShouldReturn400BadRequest()
     {
         // Given
-        var request = new InitializeIndexRequest { SolutionPath = "" };
-        var content = new StringContent(JsonSerializer.Serialize(request), Encoding.UTF8, "application/json");
+        var content = new InitializeIndexRequest { SolutionPath = "" }.ToJsonContent();
 
         // When
         var response = await SUT.PostAsync("symbols/initialize", content);
@@ -36,10 +33,9 @@ public sealed class InitializeIndexEndpointTests : ComponentTestsFor<HttpClient>
     public async Task GivenNullSolutionPath_WhenInitializeIndex_ThenShouldReturn400BadRequest()
     {
         // Given
-        var requestJson = "{}"; // No SolutionPath property
+        var content = "{}".ToJsonContent(); // No SolutionPath property
 
         // When
-        var content = new StringContent(requestJson, Encoding.UTF8, "application/json");
         var response = await SUT.PostAsync("symbols/initialize", content);
 
         // Then
@@ -50,8 +46,7 @@ public sealed class InitializeIndexEndpointTests : ComponentTestsFor<HttpClient>
     public async Task GivenWhitespaceSolutionPath_WhenInitializeIndex_ThenShouldReturn400BadRequest()
     {
         // Given
-        var request = new InitializeIndexRequest { SolutionPath = "   " };
-        var content = new StringContent(JsonSerializer.Serialize(request), Encoding.UTF8, "application/json");
+        var content = new InitializeIndexRequest { SolutionPath = "   " }.ToJsonContent();
 
         // When
         var response = await SUT.PostAsync("symbols/initialize", content);
@@ -96,7 +91,7 @@ public sealed class InitializeIndexEndpointTests : ComponentTestsFor<HttpClient>
             "TestAssets.CustomersApi",
             "TestAssets.CustomersApi.sln"
         );
-        
+
         // Skip if test assets don't exist (CI scenarios)
         if (!File.Exists(testAssetsPath))
         {
@@ -130,11 +125,10 @@ public sealed class InitializeIndexEndpointTests : ComponentTestsFor<HttpClient>
     public async Task GivenMalformedJson_WhenInitializeIndex_ThenShouldReturn400BadRequest()
     {
         // Given
-        var malformedJson = "{ invalid json }";
+        var malformedJson = "{ invalid json }".ToJsonContent();
 
         // When
-        var content = new StringContent(malformedJson, Encoding.UTF8, "application/json");
-        var response = await SUT.PostAsync("symbols/initialize", content);
+        var response = await SUT.PostAsync("symbols/initialize", malformedJson);
 
         // Then
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -153,7 +147,7 @@ public sealed class InitializeIndexEndpointTests : ComponentTestsFor<HttpClient>
         """;
 
         // When
-        var content = new StringContent(jsonWithExtra, Encoding.UTF8, "application/json");
+        var content = jsonWithExtra.ToJsonContent();
         var response = await SUT.PostAsync("symbols/initialize", content);
 
         // Then

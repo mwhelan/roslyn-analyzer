@@ -4,6 +4,7 @@ using RoslynAnalyzer.Domain.Model.Symbols;
 using Tests.Common.RoslynAnalyzer.Builders.Symbols;
 using Tests.Common.RoslynAnalyzer.Database;
 using Tests.Component.RoslynAnalyzer.TestFramework;
+using Tests.Component.RoslynAnalyzer.TestFramework.Api;
 
 namespace Tests.Component.RoslynAnalyzer.Endpoints.Symbols;
 
@@ -11,7 +12,7 @@ namespace Tests.Component.RoslynAnalyzer.Endpoints.Symbols;
 /// Component tests for GetTypeHierarchy endpoint testing complete HTTP request/response cycles
 /// with real database. Tests CQRS handlers, validation, error handling, and protocol compliance.
 /// </summary>
-public sealed class GetTypeHierarchyEndpointTests : ComponentTestsFor<HttpClient>
+public class GetTypeHierarchyEndpointTests : ComponentTestsFor<HttpClient>
 {
     public GetTypeHierarchyEndpointTests(AssemblyFixture assemblyFixture) : base(assemblyFixture)
     {

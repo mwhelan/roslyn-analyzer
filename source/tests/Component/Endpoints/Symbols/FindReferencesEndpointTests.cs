@@ -4,6 +4,7 @@ using RoslynAnalyzer.Domain.Model.Symbols;
 using Tests.Common.RoslynAnalyzer.Builders.Symbols;
 using Tests.Common.RoslynAnalyzer.Database;
 using Tests.Component.RoslynAnalyzer.TestFramework;
+using Tests.Component.RoslynAnalyzer.TestFramework.Api;
 
 namespace Tests.Component.RoslynAnalyzer.Endpoints.Symbols;
 
@@ -11,17 +12,14 @@ namespace Tests.Component.RoslynAnalyzer.Endpoints.Symbols;
 /// Component tests for FindReferences endpoint testing complete HTTP request/response cycles
 /// with real database. Tests CQRS handlers, validation, error handling, and protocol compliance.
 /// </summary>
-public sealed class FindReferencesEndpointTests : ComponentTestsFor<HttpClient>
+public class FindReferencesEndpointTests(AssemblyFixture assemblyFixture)
+    : ComponentTestsFor<HttpClient>(assemblyFixture)
 {
-    public FindReferencesEndpointTests(AssemblyFixture assemblyFixture) : base(assemblyFixture)
-    {
-    }
-
     [Fact]
     public async Task GivenEmptySymbolName_WhenGetFindReferences_ThenShouldReturn400BadRequest()
     {
         // When
-        var response = await SUT.Get<FindReferencesResponseDto>("symbols/references?symbolName=");
+        var response = await SUT.Get<FindReferencesResponse>("symbols/references?symbolName=");
 
         // Then
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -31,7 +29,7 @@ public sealed class FindReferencesEndpointTests : ComponentTestsFor<HttpClient>
     public async Task GivenWhitespaceSymbolName_WhenGetFindReferences_ThenShouldReturn400BadRequest()
     {
         // When
-        var response = await SUT.Get<FindReferencesResponseDto>("symbols/references?symbolName=%20%20%20"); // URL encoded spaces
+        var response = await SUT.Get<FindReferencesResponse>("symbols/references?symbolName=%20%20%20"); // URL encoded spaces
 
         // Then
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -41,13 +39,12 @@ public sealed class FindReferencesEndpointTests : ComponentTestsFor<HttpClient>
     public async Task GivenNonExistentSymbol_WhenGetFindReferences_ThenShouldReturn200WithEmptyResults()
     {
         // When
-        var response = await SUT.Get<FindReferencesResponseDto>("symbols/references?symbolName=NonExistentSymbol");
+        var response = await SUT.Get<FindReferencesResponse>("symbols/references?symbolName=NonExistentSymbol");
 
         // Then
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Data.Should().NotBeNull();
-        response.Data.references.Should().BeEmpty();
-        response.Data.totalCount.Should().Be(0);
+        response.Data.References.Should().BeEmpty();
+        response.Data.TotalCount.Should().Be(0);
     }
 
     [Fact]
@@ -59,47 +56,36 @@ public sealed class FindReferencesEndpointTests : ComponentTestsFor<HttpClient>
             .Persist();
 
         new SymbolReferenceBuilder()
-            .ForSymbol(symbolIndex.Id)
-            .Set(x => x.FilePath, "CustomerController.cs")
-            .Set(x => x.Line, 25)
-            .Set(x => x.Column, 15)
-            .Set(x => x.CodeSnippet, "var service = new CustomerService();")
-            .Set(x => x.UsageKind, ReferenceKind.Call)
+            .AsMethodCall(symbolIndex.Id, "CustomerController.cs", "var service = new CustomerService();", 25, 15)
             .Persist();
 
         new SymbolReferenceBuilder()
-            .ForSymbol(symbolIndex.Id)
-            .Set(x => x.FilePath, "OrderController.cs")
-            .Set(x => x.Line, 42)
-            .Set(x => x.Column, 8)
-            .Set(x => x.CodeSnippet, "CustomerService.GetAll()")
-            .Set(x => x.UsageKind, ReferenceKind.Call)
+            .AsMethodCall(symbolIndex.Id, "OrderController.cs", "CustomerService.GetAll()", 42, 8)
             .Persist();
 
         // When
-        var response = await SUT.Get<FindReferencesResponseDto>("symbols/references?symbolName=CustomerService");
+        var response = await SUT.Get<FindReferencesResponse>("symbols/references?symbolName=CustomerService");
 
         // Then
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Data.Should().NotBeNull();
-        response.Data.totalCount.Should().Be(2);
-        response.Data.references.Should().HaveCount(2);
+        response.Data.TotalCount.Should().Be(2);
+        response.Data.References.Should().HaveCount(2);
 
         // Verify first reference (ordered by FilePath)
-        var firstRef = response.Data.references[0];
-        firstRef.filePath.Should().Be("CustomerController.cs");
-        firstRef.line.Should().Be(25);
-        firstRef.column.Should().Be(15);
-        firstRef.codeSnippet.Should().Be("var service = new CustomerService();");
-        firstRef.usageKind.Should().Be("Call");
+        var firstRef = response.Data.References[0];
+        firstRef.FilePath.Should().Be("CustomerController.cs");
+        firstRef.Line.Should().Be(25);
+        firstRef.Column.Should().Be(15);
+        firstRef.CodeSnippet.Should().Be("var service = new CustomerService();");
+        firstRef.UsageKind.Should().Be("Call");
 
         // Verify second reference
-        var secondRef = response.Data.references[1];
-        secondRef.filePath.Should().Be("OrderController.cs");
-        secondRef.line.Should().Be(42);
-        secondRef.column.Should().Be(8);
-        secondRef.codeSnippet.Should().Be("CustomerService.GetAll()");
-        secondRef.usageKind.Should().Be("Call");
+        var secondRef = response.Data.References[1];
+        secondRef.FilePath.Should().Be("OrderController.cs");
+        secondRef.Line.Should().Be(42);
+        secondRef.Column.Should().Be(8);
+        secondRef.CodeSnippet.Should().Be("CustomerService.GetAll()");
+        secondRef.UsageKind.Should().Be("Call");
     }
 
     [Fact]
@@ -127,14 +113,14 @@ public sealed class FindReferencesEndpointTests : ComponentTestsFor<HttpClient>
             .Persist();
 
         // When
-        var response = await SUT.Get<FindReferencesResponseDto>("symbols/references?symbolName=Customer&symbolKind=Class");
+        var response = await SUT.Get<FindReferencesResponse>("symbols/references?symbolName=Customer&symbolKind=Class");
 
         // Then
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Data.Should().NotBeNull();
-        response.Data.totalCount.Should().Be(1);
-        response.Data.references.Should().HaveCount(1);
-        response.Data.references[0].filePath.Should().Be("ClassUsage.cs");
+        response.Data.TotalCount.Should().Be(1);
+        response.Data.References.Should().HaveCount(1);
+        response.Data.References[0].FilePath.Should().Be("ClassUsage.cs");
     }
 
     [Fact]
@@ -162,45 +148,24 @@ public sealed class FindReferencesEndpointTests : ComponentTestsFor<HttpClient>
             .Persist();
 
         // When
-        var response = await SUT.Get<FindReferencesResponseDto>("symbols/references?symbolName=SharedClass&projectScope=Project1");
+        var response = await SUT.Get<FindReferencesResponse>("symbols/references?symbolName=SharedClass&projectScope=Project1");
 
         // Then
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Data.Should().NotBeNull();
-        response.Data.totalCount.Should().Be(1);
-        response.Data.references.Should().HaveCount(1);
-        response.Data.references[0].filePath.Should().Be("Project1/Usage.cs");
+        response.Data.TotalCount.Should().Be(1);
+        response.Data.References.Should().HaveCount(1);
+        response.Data.References[0].FilePath.Should().Be("Project1/Usage.cs");
     }
 
     [Fact]
     public async Task GivenInvalidSymbolKind_WhenGetFindReferences_ThenShouldReturn200WithEmptyResults()
     {
         // When
-        var response = await SUT.Get<FindReferencesResponseDto>("symbols/references?symbolName=AnySymbol&symbolKind=InvalidKind");
+        var response = await SUT.Get<FindReferencesResponse>("symbols/references?symbolName=AnySymbol&symbolKind=InvalidKind");
 
         // Then
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Data.Should().NotBeNull();
-        response.Data.totalCount.Should().Be(0);
-        response.Data.references.Should().BeEmpty();
+        response.Data.TotalCount.Should().Be(0);
+        response.Data.References.Should().BeEmpty();
     }
 }
-
-/// <summary>
-/// DTO matching the response format from the FindReferences endpoint
-/// </summary>
-public record FindReferencesResponseDto(
-    ReferenceDto[] references,
-    int totalCount
-);
-
-/// <summary>
-/// DTO matching the reference format from the FindReferences endpoint
-/// </summary>
-public record ReferenceDto(
-    string filePath,
-    int line,
-    int column,
-    string codeSnippet,
-    string usageKind
-);

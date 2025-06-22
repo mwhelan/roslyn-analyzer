@@ -5,7 +5,7 @@ using Tests.Component.RoslynAnalyzer.TestFramework;
 
 namespace Tests.Component.RoslynAnalyzer.Endpoints.Symbols;
 
-public sealed class McpSymbolEndpointsTests : ComponentTestsFor<HttpClient>
+public class McpSymbolEndpointsTests : ComponentTestsFor<HttpClient>
 {
     private readonly string _customersApiSolutionPath;
 
