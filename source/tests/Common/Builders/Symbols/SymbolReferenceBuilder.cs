@@ -18,12 +18,15 @@ public class SymbolReferenceBuilder : TestDataBuilder<SymbolReference, SymbolRef
     }
 
     // USEFUL methods that set multiple related properties consistently
-    public SymbolReferenceBuilder AsMethodCall(string fileName, int line)
+    public SymbolReferenceBuilder AsMethodCall(Guid symbolId, string fileName, string? codeSnippet = null, int line = 25, int column = 45)
     {
-        return Set(x => x.FilePath, fileName)
+        codeSnippet ??= $"methodCall(); // line {line}";
+        return Set(x => x.SymbolIndexId, symbolId)
+            .Set(x => x.FilePath, fileName)
             .Set(x => x.Line, line)
+            .Set(x => x.Column, column)
             .Set(x => x.UsageKind, ReferenceKind.Call)
-            .Set(x => x.CodeSnippet, $"methodCall(); // line {line}");
+            .Set(x => x.CodeSnippet, codeSnippet);
     }
 
     public SymbolReferenceBuilder AsPropertyRead(string fileName, int line)

@@ -32,12 +32,12 @@ public sealed class SymbolPersistenceTests : IntegrationTestsFor<IApplicationDbC
 
         // Then
         saveResult.Should().Be(1);
-        
+
         // Verify it was persisted
         using var verifyContext = Db.CreateContext();
         var persisted = await verifyContext.SymbolIndexes
             .SingleAsync(s => s.Id == symbol.Id);
-        
+
         persisted.Should().BeEquivalentTo(symbol, options => options
             .Excluding(s => s.References)
             .Excluding(s => s.CalledByMethods)
@@ -57,8 +57,7 @@ public sealed class SymbolPersistenceTests : IntegrationTestsFor<IApplicationDbC
             .Build();
 
         var reference1 = new SymbolReferenceBuilder()
-            .ForSymbol(symbol.Id)
-            .AsMethodCall("consumer1.cs", 20)
+            .AsMethodCall(symbol.Id, "consumer1.cs", line: 20)
             .Build();
 
         var reference2 = new SymbolReferenceBuilder()
@@ -73,13 +72,13 @@ public sealed class SymbolPersistenceTests : IntegrationTestsFor<IApplicationDbC
 
         // Then
         saveResult.Should().Be(3); // 1 symbol + 2 references
-        
+
         // Verify relationships were persisted
         using var verifyContext = Db.CreateContext();
         var persistedSymbol = await verifyContext.SymbolIndexes
             .Include(s => s.References)
             .SingleAsync(s => s.Id == symbol.Id);
-        
+
         persistedSymbol.References.Should().HaveCount(2);
         persistedSymbol.References.Should().Contain(r => r.FilePath == "consumer1.cs");
         persistedSymbol.References.Should().Contain(r => r.FilePath == "consumer2.cs");
@@ -109,14 +108,14 @@ public sealed class SymbolPersistenceTests : IntegrationTestsFor<IApplicationDbC
 
         // Then
         saveResult.Should().Be(3); // 2 symbols + 1 method call
-        
+
         // Verify the relationship
         using var verifyContext = Db.CreateContext();
         var persistedCall = await verifyContext.MethodCallRelations
             .Include(m => m.CallerSymbol)
             .Include(m => m.CalleeSymbol)
             .SingleAsync(m => m.Id == methodCall.Id);
-        
+
         persistedCall.CallerSymbol.SymbolName.Should().Be("CallerMethod");
         persistedCall.CalleeSymbol.SymbolName.Should().Be("CalleeMethod");
     }
@@ -144,14 +143,14 @@ public sealed class SymbolPersistenceTests : IntegrationTestsFor<IApplicationDbC
 
         // Then
         saveResult.Should().Be(3); // 2 symbols + 1 hierarchy
-        
+
         // Verify the hierarchy
         using var verifyContext = Db.CreateContext();
         var persistedHierarchy = await verifyContext.TypeHierarchies
             .Include(h => h.BaseSymbol)
             .Include(h => h.DerivedSymbol)
             .SingleAsync(h => h.Id == hierarchy.Id);
-        
+
         persistedHierarchy.BaseSymbol.SymbolName.Should().Be("BaseClass");
         persistedHierarchy.DerivedSymbol.SymbolName.Should().Be("DerivedClass");
     }
@@ -193,18 +192,18 @@ public sealed class SymbolPersistenceTests : IntegrationTestsFor<IApplicationDbC
         SUT.SymbolIndexes.AddRange(testClass, method1, method2);
         SUT.MethodCallRelations.Add(methodCall);
         SUT.SymbolReferences.AddRange(reference1, reference2);
-        
+
         var saveResult = await SUT.SaveChangesAsync();
 
         // Then
         saveResult.Should().Be(6); // 3 symbols + 1 method call + 2 references
-        
+
         // Verify everything was saved
         using var verifyContext = Db.CreateContext();
         var symbols = await verifyContext.SymbolIndexes.CountAsync();
         var calls = await verifyContext.MethodCallRelations.CountAsync();
         var references = await verifyContext.SymbolReferences.CountAsync();
-        
+
         symbols.Should().Be(3);
         calls.Should().Be(1);
         references.Should().Be(2);
