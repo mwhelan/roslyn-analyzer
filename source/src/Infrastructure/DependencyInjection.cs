@@ -49,6 +49,10 @@ public static class DependencyInjection
         services.AddScoped<ISolutionLoader, SolutionLoader>();
         services.AddScoped<ISolutionAnalyzer, SolutionAnalyzer>();
         services.AddScoped<ISymbolIndexRepository, SymbolIndexRepository>();
+        
+        // Repository pattern - use-case specific repositories
+        services.AddScoped<RoslynAnalyzer.Application.Features.Symbols.FindReferences.IFindReferencesRepository, 
+            RoslynAnalyzer.Infrastructure.Database.Repositories.FindReferencesRepository>();
 
         return services;
     }

@@ -12,6 +12,7 @@ public abstract class UnitTestsFor<TSubject> : IDisposable
 #pragma warning disable IDE1006
     protected AutoMockingContainer Container;
 #pragma warning restore IDE1006
+    private readonly SerilogLoggerFactory _serilogLoggerFactory;
 
     protected UnitTestsFor()
     {
@@ -22,8 +23,8 @@ public abstract class UnitTestsFor<TSubject> : IDisposable
             .CreateLogger();
 
         // Create after Logger as AutoMockingContainer depends on Logger
-        using var serilogLoggerFactory = new SerilogLoggerFactory(logger);
-        ILogger<TSubject> microsoftLogger = serilogLoggerFactory.CreateLogger<TSubject>();
+        _serilogLoggerFactory = new SerilogLoggerFactory(logger);
+        ILogger<TSubject> microsoftLogger = _serilogLoggerFactory.CreateLogger<TSubject>();
         Container = new AutoMockingContainer(microsoftLogger);
     }
 
@@ -60,6 +61,7 @@ public abstract class UnitTestsFor<TSubject> : IDisposable
     public virtual void Dispose()
     {
         Container.Dispose();
+        _serilogLoggerFactory.Dispose();
         InMemorySink.Instance.Dispose();        // Clears LogEvents
     }
 

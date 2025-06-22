@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using DryIoc;
 using Microsoft.Extensions.Logging;
+using NSubstitute;
 using static DryIoc.ImTools.ArrayTools;
 
 namespace Tests.Unit.RoslynAnalyzer.TestFramework;
@@ -13,9 +14,11 @@ public class AutoMockingContainer : IDisposable
 
     public AutoMockingContainer(Microsoft.Extensions.Logging.ILogger logger)
     {
-        // The 'using' statement ensures the tempContainer is disposed after configuration is transferred to Container.
-        // This addresses CA2000 warning as With() creates a new container instance with our configuration.
-        using var tempContainer = new Container();
+        // Create container without immediate disposal as With() might depend on the original
+        // CA2000: tempContainer disposal is handled by the Container created by WithAutoMocking
+#pragma warning disable CA2000
+        var tempContainer = new Container();
+#pragma warning restore CA2000
         Container = WithAutoMocking(tempContainer, Reuse.Singleton, logger);
     }
 

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using RoslynAnalyzer.Application.Features.Symbols.InitializeIndex;
 using RoslynAnalyzer.Domain.Model.Symbols;
 using Tests.Integration.RoslynAnalyzer.TestFramework;

@@ -1,4 +1,6 @@
-﻿namespace RoslynAnalyzer.Application.Features.Todos.Complete;
+using FluentValidation;
+
+namespace RoslynAnalyzer.Application.Features.Todos.Complete;
 
 internal sealed class CompleteTodoCommandValidator : AbstractValidator<CompleteTodoCommand>
 {

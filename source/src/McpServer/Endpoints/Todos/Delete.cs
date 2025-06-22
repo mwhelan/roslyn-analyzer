@@ -1,5 +1,5 @@
 ﻿using RoslynAnalyzer.Application.Abstractions.Messaging;
-using RoslynAnalyzer.Application.Todos.Delete;
+using RoslynAnalyzer.Application.Features.Todos.Delete;
 using RoslynAnalyzer.McpServer.Extensions;
 using RoslynAnalyzer.McpServer.Infrastructure;
 using RoslynAnalyzer.SharedKernel;

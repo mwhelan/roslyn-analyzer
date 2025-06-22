@@ -1,4 +1,6 @@
-﻿namespace RoslynAnalyzer.Application.Features.Todos.Create;
+using FluentValidation;
+
+namespace RoslynAnalyzer.Application.Features.Todos.Create;
 
 public class CreateTodoCommandValidator : AbstractValidator<CreateTodoCommand>
 {

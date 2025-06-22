@@ -1,4 +1,5 @@
-﻿using RoslynAnalyzer.Application.Abstractions.Authentication;
+﻿using Microsoft.EntityFrameworkCore;
+using RoslynAnalyzer.Application.Abstractions.Authentication;
 using RoslynAnalyzer.Application.Abstractions.Data;
 using RoslynAnalyzer.Application.Abstractions.Messaging;
 using RoslynAnalyzer.Domain.Model.Todos;

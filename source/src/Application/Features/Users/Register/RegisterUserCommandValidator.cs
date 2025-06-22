@@ -1,4 +1,6 @@
-﻿namespace RoslynAnalyzer.Application.Features.Users.Register;
+using FluentValidation;
+
+namespace RoslynAnalyzer.Application.Features.Users.Register;
 
 internal sealed class RegisterUserCommandValidator : AbstractValidator<RegisterUserCommand>
 {

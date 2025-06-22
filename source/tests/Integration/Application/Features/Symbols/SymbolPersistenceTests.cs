@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using RoslynAnalyzer.Application.Abstractions.Data;
 using Tests.Common.RoslynAnalyzer.Builders.Symbols;
 using Tests.Integration.RoslynAnalyzer.TestFramework;

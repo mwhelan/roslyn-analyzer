@@ -27,6 +27,7 @@
   <ItemGroup>
 	<InternalsVisibleTo Include="Application.UnitTests" />
 	<InternalsVisibleTo Include="Tests.Integration.RoslynAnalyzer" />
+	<InternalsVisibleTo Include="Tests.Unit.RoslynAnalyzer" />
   </ItemGroup>
 
 </Project>

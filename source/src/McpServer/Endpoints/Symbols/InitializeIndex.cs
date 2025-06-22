@@ -1,5 +1,5 @@
 using RoslynAnalyzer.Application.Abstractions.Messaging;
-using RoslynAnalyzer.Application.Symbols.InitializeIndex;
+using RoslynAnalyzer.Application.Features.Symbols.InitializeIndex;
 using RoslynAnalyzer.McpServer.Extensions;
 using RoslynAnalyzer.McpServer.Infrastructure;
 using RoslynAnalyzer.SharedKernel;
@@ -15,18 +15,11 @@ internal sealed class InitializeIndex : IEndpoint
             ICommandHandler<InitializeIndexCommand, InitializeIndexResponse> handler,
             CancellationToken cancellationToken) =>
         {
-            try
-            {
-                var command = new InitializeIndexCommand(request.SolutionPath);
-                
-                Result<InitializeIndexResponse> result = await handler.Handle(command, cancellationToken);
+            var command = new InitializeIndexCommand(request.SolutionPath);
+            
+            Result<InitializeIndexResponse> result = await handler.Handle(command, cancellationToken);
 
-                return result.Match(Results.Ok<InitializeIndexResponse>, CustomResults.Problem);
-            }
-            catch (Exception ex)
-            {
-                return CustomResults.Problem("Error initializing symbol index", ex.Message, 500);
-            }
+            return result.Match(Results.Ok<InitializeIndexResponse>, CustomResults.Problem);
         })
         .WithName("InitializeIndex")
         .WithTags(Tags.Symbols)

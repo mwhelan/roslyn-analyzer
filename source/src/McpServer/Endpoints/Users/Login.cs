@@ -1,5 +1,5 @@
 ﻿using RoslynAnalyzer.Application.Abstractions.Messaging;
-using RoslynAnalyzer.Application.Users.Login;
+using RoslynAnalyzer.Application.Features.Users.Login;
 using RoslynAnalyzer.McpServer.Extensions;
 using RoslynAnalyzer.McpServer.Infrastructure;
 using RoslynAnalyzer.SharedKernel;

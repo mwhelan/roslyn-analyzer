@@ -1,10 +1,9 @@
 using System.Net.Http.Json;
-using FluentAssertions;
-using RoslynAnalyzer.Application.Symbols.InitializeIndex;
+using RoslynAnalyzer.Application.Features.Symbols.InitializeIndex;
 using RoslynAnalyzer.McpServer.Endpoints.Symbols;
 using Tests.Component.RoslynAnalyzer.TestFramework;
 
-namespace Tests.Component.RoslynAnalyzer.Symbols;
+namespace Tests.Component.RoslynAnalyzer.Endpoints.Symbols;
 
 public sealed class McpSymbolEndpointsTests : ComponentTestsFor<HttpClient>
 {
@@ -16,9 +15,9 @@ public sealed class McpSymbolEndpointsTests : ComponentTestsFor<HttpClient>
         var currentDir = Directory.GetCurrentDirectory();
         var rootDir = FindRoslynAnalyzerRoot(currentDir);
         _customersApiSolutionPath = Path.Combine(
-            rootDir, 
-            "tests", 
-            "TestAssets.CustomersApi", 
+            rootDir,
+            "tests",
+            "TestAssets.CustomersApi",
             "TestAssets.CustomersApi.sln");
     }
 
@@ -27,7 +26,7 @@ public sealed class McpSymbolEndpointsTests : ComponentTestsFor<HttpClient>
         var current = new DirectoryInfo(startPath);
         while (current != null)
         {
-            if (current.Name == "RoslynAnalyzer" && 
+            if (current.Name == "RoslynAnalyzer" &&
                 Directory.Exists(Path.Combine(current.FullName, "source")))
             {
                 return Path.Combine(current.FullName, "source");
@@ -137,13 +136,13 @@ public sealed class McpSymbolEndpointsTests : ComponentTestsFor<HttpClient>
     {
         var request = new InitializeIndexRequest { SolutionPath = _customersApiSolutionPath };
         var response = await SUT.PostAsJsonAsync("/symbols/initialize", request);
-        
+
         if (!response.IsSuccessStatusCode)
         {
             var errorContent = await response.Content.ReadAsStringAsync();
             throw new Exception($"Initialization failed with status {response.StatusCode}: {errorContent}");
         }
-        
+
         response.Should().BeSuccessful();
     }
 }

@@ -1,3 +1,4 @@
+using FluentValidation;
 using RoslynAnalyzer.Application.Abstractions.IO;
 
 namespace RoslynAnalyzer.Application.Features.Symbols.InitializeIndex;

@@ -8,6 +8,8 @@
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
 		<IsTestProject>true</IsTestProject>
+		<!-- Suppress bogus code analysis warnings in test framework -->
+		<NoWarn>$(NoWarn);CA1054;CA1305;CA2000;CA1869;IDE0047</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>

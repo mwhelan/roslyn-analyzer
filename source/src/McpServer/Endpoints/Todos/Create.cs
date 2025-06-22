@@ -1,5 +1,5 @@
 ﻿using RoslynAnalyzer.Application.Abstractions.Messaging;
-using RoslynAnalyzer.Application.Todos.Create;
+using RoslynAnalyzer.Application.Features.Todos.Create;
 using RoslynAnalyzer.Domain.Model.Todos;
 using RoslynAnalyzer.McpServer.Extensions;
 using RoslynAnalyzer.McpServer.Infrastructure;
