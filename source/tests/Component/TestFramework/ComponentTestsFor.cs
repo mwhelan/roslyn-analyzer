@@ -1,4 +1,3 @@
-﻿﻿using Azure.Core.Pipeline;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 using Tests.Common.RoslynAnalyzer.Database;
@@ -69,22 +68,15 @@ public abstract class ComponentTestsFor<TSubject> : IAsyncLifetime
         // Special case for HttpClient - primary use case for component tests
         if (typeof(TSubject) == typeof(HttpClient))
         {
-            return TestEnvironment.Api.CreateClient() as TSubject;
+            return (TSubject)(object)TestEnvironment.Api.CreateClient();
         }
 
         // Special case for IMcpClient - MCP component tests
         if (typeof(TSubject) == typeof(IMcpClient))
         {
-            return CreateMcpClient() as TSubject;
+            return (TSubject)(object)TestEnvironment.Api.CreateMcpClient();
         }
 
         return Resolve<TSubject>();
-    }
-
-    // Creates MCP client using existing TestServer infrastructure
-    private IMcpClient CreateMcpClient()
-    {
-        // For now, return a mock client since we need to implement the actual MCP server first
-        throw new NotImplementedException("MCP client creation not yet implemented - need MCP server setup first");
     }
 }

@@ -9,7 +9,7 @@ using Tests.Component.RoslynAnalyzer.TestFramework.Mcp;
 namespace Tests.Component.RoslynAnalyzer.Mcp.Tools;
 
 /// <summary>
-/// Component tests for roslynanalyzer_find_references MCP tool testing complete tool invocation cycles
+/// Component tests for FindReferences MCP tool testing complete tool invocation cycles
 /// with real database. Tests CQRS handlers, validation, error handling, and protocol compliance.
 /// </summary>
 public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
@@ -21,34 +21,38 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
     [Fact]
     public async Task GivenEmptySymbolName_WhenFindReferences_ThenShouldReturnError()
     {
-        // When
-        var response = await SUT.CallTool<FindReferencesResponseDto>("roslynanalyzer_find_references", new Dictionary<string, object?>
+        // When - Using untyped response to check for error structure
+        var response = await SUT.CallTool("FindReferences", new Dictionary<string, object?>
         {
             ["symbolName"] = ""
         });
 
-        // Then
-        response.Success.Should().BeFalse();
+        // Then - Should be successful MCP response containing structured error
+        response.Success.Should().BeTrue();
+        response.Body.Should().Contain("error");
+        response.Body.Should().Contain("SymbolNameRequired");
     }
 
     [Fact]
     public async Task GivenWhitespaceSymbolName_WhenFindReferences_ThenShouldReturnError()
     {
-        // When
-        var response = await SUT.CallTool<FindReferencesResponseDto>("roslynanalyzer_find_references", new Dictionary<string, object?>
+        // When - Using untyped response to check for error structure
+        var response = await SUT.CallTool("FindReferences", new Dictionary<string, object?>
         {
             ["symbolName"] = "   "
         });
 
-        // Then
-        response.Success.Should().BeFalse();
+        // Then - Should be successful MCP response containing structured error
+        response.Success.Should().BeTrue();
+        response.Body.Should().Contain("error");
+        response.Body.Should().Contain("SymbolNameRequired");
     }
 
     [Fact]
     public async Task GivenNonExistentSymbol_WhenFindReferences_ThenShouldReturnEmptyResults()
     {
         // When
-        var response = await SUT.CallTool<FindReferencesResponseDto>("roslynanalyzer_find_references", new Dictionary<string, object?>
+        var response = await SUT.CallTool<FindReferencesResponseDto>("FindReferences", new Dictionary<string, object?>
         {
             ["symbolName"] = "NonExistentSymbol"
         });
@@ -87,7 +91,7 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
             .Persist();
 
         // When
-        var response = await SUT.CallTool<FindReferencesResponseDto>("roslynanalyzer_find_references", new Dictionary<string, object?>
+        var response = await SUT.CallTool<FindReferencesResponseDto>("FindReferences", new Dictionary<string, object?>
         {
             ["symbolName"] = "CustomerService"
         });
@@ -140,7 +144,7 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
             .Persist();
 
         // When
-        var response = await SUT.CallTool<FindReferencesResponseDto>("roslynanalyzer_find_references", new Dictionary<string, object?>
+        var response = await SUT.CallTool<FindReferencesResponseDto>("FindReferences", new Dictionary<string, object?>
         {
             ["symbolName"] = "Customer",
             ["symbolKind"] = "Class"
@@ -179,7 +183,7 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
             .Persist();
 
         // When
-        var response = await SUT.CallTool<FindReferencesResponseDto>("roslynanalyzer_find_references", new Dictionary<string, object?>
+        var response = await SUT.CallTool<FindReferencesResponseDto>("FindReferences", new Dictionary<string, object?>
         {
             ["symbolName"] = "SharedClass",
             ["projectScope"] = "Project1"
@@ -197,7 +201,7 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
     public async Task GivenInvalidSymbolKind_WhenFindReferences_ThenShouldReturnEmptyResults()
     {
         // When
-        var response = await SUT.CallTool<FindReferencesResponseDto>("roslynanalyzer_find_references", new Dictionary<string, object?>
+        var response = await SUT.CallTool<FindReferencesResponseDto>("FindReferences", new Dictionary<string, object?>
         {
             ["symbolName"] = "AnySymbol",
             ["symbolKind"] = "InvalidKind"

@@ -11,20 +11,37 @@ public class TestMcpResponse<T> : TestMcpResponse
 {
     public TestMcpResponse(CallToolResult response) : base(response)
     {
-        Data = Deserialize(response);
+        // For error responses, create a default instance instead of deserializing
+        Data = response.IsError ? CreateDefaultInstance() : Deserialize(response);
     }
 
     public T Data { get; private set; }
+
+    private static T CreateDefaultInstance()
+    {
+        try
+        {
+            return Activator.CreateInstance<T>();
+        }
+        catch
+        {
+            // For types without default constructors, return the default value
+            return default!;
+        }
+    }
 
     private T Deserialize(CallToolResult response)
     {
         try
         {
             // Extract text content from MCP response
-            var textContent = response.Content?.FirstOrDefault(c => c.Type == "text")?.ToString();
+            var textContentBlock = response.Content?.OfType<TextContentBlock>().FirstOrDefault()
+                ?? throw new InvalidOperationException("No text content in MCP response");
+
+            var textContent = textContentBlock.Text;
             if (string.IsNullOrEmpty(textContent))
             {
-                throw new InvalidOperationException("No text content in MCP response");
+                throw new InvalidOperationException("Empty text content in MCP response");
             }
 
             return JsonSerializer.Deserialize<T>(textContent)!;
@@ -50,7 +67,7 @@ public class TestMcpResponse
     {
         McpResponse = response;
         Success = !response.IsError;
-        Content = response.Content?.Select(c => c.ToString() ?? "").ToList() ?? [];
+        Content = response.Content?.OfType<TextContentBlock>().Select(c => c.Text ?? "").ToList() ?? [];
 
         // Extract first text content for convenience (similar to Body in TestApiResponse)
         Body = Content.FirstOrDefault() ?? string.Empty;
@@ -60,11 +77,6 @@ public class TestMcpResponse
     public bool Success { get; protected set; }
     public List<string> Content { get; protected set; }
     public string Body { get; protected set; }
-
-    /// <summary>
-    /// Get the raw MCP response for advanced scenarios
-    /// </summary>
-    public CallToolResult GetRawResponse() => McpResponse;
 }
 
 /// <summary>

@@ -5,6 +5,7 @@ using RoslynAnalyzer.Application;
 using RoslynAnalyzer.Infrastructure;
 using RoslynAnalyzer.McpServer;
 using RoslynAnalyzer.McpServer.Extensions;
+using RoslynAnalyzer.McpServer.Mcp;
 using Serilog;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -16,13 +17,17 @@ builder.Services.AddSwaggerGenWithAuth();
 builder.Services
     .AddApplication()
     .AddPresentation()
-    .AddInfrastructure(builder.Configuration);
+    .AddInfrastructure(builder.Configuration)
+    .AddRoslynMcpServer();
 
 builder.Services.AddEndpoints(Assembly.GetExecutingAssembly());
 
 WebApplication app = builder.Build();
 
 app.MapEndpoints();
+
+// Add MCP server endpoint
+app.MapRoslynMcpServer();
 
 if (app.Environment.IsDevelopment())
 {

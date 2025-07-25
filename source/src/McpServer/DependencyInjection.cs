@@ -1,4 +1,5 @@
-﻿using RoslynAnalyzer.McpServer.Infrastructure;
+﻿﻿using RoslynAnalyzer.McpServer.Infrastructure;
+using RoslynAnalyzer.McpServer.Mcp;
 
 namespace RoslynAnalyzer.McpServer;
 

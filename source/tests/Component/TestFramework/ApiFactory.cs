@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ModelContextProtocol.Client;
 using RoslynAnalyzer.Application.Abstractions.Data;
 using RoslynAnalyzer.Infrastructure.Database;
 using RoslynAnalyzer.McpServer;
@@ -103,5 +104,20 @@ public class ApiFactory : WebApplicationFactory<IApiMarker>
     public ApiFactory Customize(Action<IServiceCollection> servicesConfiguration)
     {
         return new ApiFactory(_connectionString, servicesConfiguration);
+    }
+
+    /// <summary>
+    /// Creates an MCP client configured to connect to this test server via HTTP transport.
+    /// Mirrors the CreateClient() pattern for HTTP clients.
+    /// </summary>
+    public IMcpClient CreateMcpClient()
+    {
+        var httpClient = CreateClient();
+        var baseUri = httpClient.BaseAddress ?? throw new InvalidOperationException("TestServer base address is null");
+        var sseEndpoint = new Uri(baseUri, "/sse");
+        var transportOptions = new SseClientTransportOptions { Endpoint = sseEndpoint };
+        var transport = new SseClientTransport(transportOptions, httpClient, ownsHttpClient: false);
+        var clientTask = McpClientFactory.CreateAsync(transport);
+        return clientTask.GetAwaiter().GetResult();
     }
 }
