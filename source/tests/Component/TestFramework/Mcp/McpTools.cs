@@ -30,4 +30,9 @@ public static class McpTools
     /// Find all implementations of an interface or abstract class
     /// </summary>
     public const string FindImplementations = "FindImplementations";
+    
+    /// <summary>
+    /// Index a .NET solution for code analysis
+    /// </summary>
+    public const string IndexSolution = "IndexSolution";
 }
