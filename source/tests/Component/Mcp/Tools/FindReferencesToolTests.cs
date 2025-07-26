@@ -21,13 +21,10 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
     [Fact]
     public async Task GivenEmptySymbolName_WhenFindReferences_ThenShouldReturnError()
     {
-        // When - Using untyped response to check for error structure
-        var response = await SUT.CallTool("FindReferences", new Dictionary<string, object?>
-        {
-            ["symbolName"] = ""
-        });
+        // Act - Using untyped response to check for error structure
+        var response = await SUT.CallTool(McpTools.FindReferences, "symbolName", "");
 
-        // Then - Should be successful MCP response containing structured error
+        // Assert - Should be successful MCP response containing structured error
         response.Success.Should().BeTrue();
         response.Body.Should().Contain("error");
         response.Body.Should().Contain("SymbolNameRequired");
@@ -36,13 +33,10 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
     [Fact]
     public async Task GivenWhitespaceSymbolName_WhenFindReferences_ThenShouldReturnError()
     {
-        // When - Using untyped response to check for error structure
-        var response = await SUT.CallTool("FindReferences", new Dictionary<string, object?>
-        {
-            ["symbolName"] = "   "
-        });
+        // Act - Using untyped response to check for error structure
+        var response = await SUT.CallTool(McpTools.FindReferences, "symbolName", "   ");
 
-        // Then - Should be successful MCP response containing structured error
+        // Assert - Should be successful MCP response containing structured error
         response.Success.Should().BeTrue();
         response.Body.Should().Contain("error");
         response.Body.Should().Contain("SymbolNameRequired");
@@ -51,13 +45,11 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
     [Fact]
     public async Task GivenNonExistentSymbol_WhenFindReferences_ThenShouldReturnEmptyResults()
     {
-        // When
-        var response = await SUT.CallTool<FindReferencesResponseDto>("FindReferences", new Dictionary<string, object?>
-        {
-            ["symbolName"] = "NonExistentSymbol"
-        });
+        // Act
+        var response = await SUT.CallTool<FindReferencesResponseDto>(
+            McpTools.FindReferences, "symbolName", "NonExistentSymbol");
 
-        // Then
+        // Assert
         response.Success.Should().BeTrue();
         response.Data.Should().NotBeNull();
         response.Data.references.Should().BeEmpty();
@@ -67,7 +59,7 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
     [Fact]
     public async Task GivenSymbolWithReferences_WhenFindReferences_ThenShouldReturnResults()
     {
-        // Given
+        // Arrange
         var symbolIndex = new SymbolIndexBuilder()
             .AsClass("CustomerService")
             .Persist();
@@ -77,7 +69,7 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
             .Set(x => x.FilePath, "CustomerController.cs")
             .Set(x => x.Line, 25)
             .Set(x => x.Column, 15)
-            .Set(x => x.CodeSnippet, "var service = new CustomerService();")
+            .Set(x => x.CodeSnippet, "_ = new CustomerService();")
             .Set(x => x.UsageKind, ReferenceKind.Call)
             .Persist();
 
@@ -90,13 +82,11 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
             .Set(x => x.UsageKind, ReferenceKind.Call)
             .Persist();
 
-        // When
-        var response = await SUT.CallTool<FindReferencesResponseDto>("FindReferences", new Dictionary<string, object?>
-        {
-            ["symbolName"] = "CustomerService"
-        });
+        // Act
+        var response = await SUT.CallTool<FindReferencesResponseDto>(
+            McpTools.FindReferences, "symbolName", "CustomerService");
 
-        // Then
+        // Assert
         response.Success.Should().BeTrue();
         response.Data.Should().NotBeNull();
         response.Data.totalCount.Should().Be(2);
@@ -107,7 +97,7 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
         firstRef.filePath.Should().Be("CustomerController.cs");
         firstRef.line.Should().Be(25);
         firstRef.column.Should().Be(15);
-        firstRef.codeSnippet.Should().Be("var service = new CustomerService();");
+        firstRef.codeSnippet.Should().Be("_ = new CustomerService();");
         firstRef.usageKind.Should().Be("Call");
 
         // Verify second reference
@@ -122,7 +112,7 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
     [Fact]
     public async Task GivenSymbolKindFilter_WhenFindReferences_ThenShouldFilterByKind()
     {
-        // Given
+        // Arrange
         var classSymbol = new SymbolIndexBuilder()
             .Set(x => x.SymbolName, "Customer")
             .Set(x => x.Kind, SymbolKind.Class)
@@ -143,14 +133,12 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
             .InFile("MethodUsage.cs")
             .Persist();
 
-        // When
-        var response = await SUT.CallTool<FindReferencesResponseDto>("FindReferences", new Dictionary<string, object?>
-        {
-            ["symbolName"] = "Customer",
-            ["symbolKind"] = "Class"
-        });
+        // Act
+        var response = await SUT.CallTool<FindReferencesResponseDto>(
+            McpTools.FindReferences,
+            new { symbolName = "Customer", symbolKind = "Class" });
 
-        // Then
+        // Assert
         response.Success.Should().BeTrue();
         response.Data.Should().NotBeNull();
         response.Data.totalCount.Should().Be(1);
@@ -161,7 +149,7 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
     [Fact]
     public async Task GivenProjectScopeFilter_WhenFindReferences_ThenShouldFilterByProjectScope()
     {
-        // Given
+        // Arrange
         var symbolInProject1 = new SymbolIndexBuilder()
             .AsClass("SharedClass")
             .InProject("Project1")
@@ -182,14 +170,12 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
             .InFile("Project2/Usage.cs")
             .Persist();
 
-        // When
-        var response = await SUT.CallTool<FindReferencesResponseDto>("FindReferences", new Dictionary<string, object?>
-        {
-            ["symbolName"] = "SharedClass",
-            ["projectScope"] = "Project1"
-        });
+        // Act
+        var response = await SUT.CallTool<FindReferencesResponseDto>(
+            McpTools.FindReferences,
+            new { symbolName = "SharedClass", projectScope = "Project1" });
 
-        // Then
+        // Assert
         response.Success.Should().BeTrue();
         response.Data.Should().NotBeNull();
         response.Data.totalCount.Should().Be(1);
@@ -200,14 +186,12 @@ public sealed class FindReferencesToolTests : ComponentTestsFor<IMcpClient>
     [Fact]
     public async Task GivenInvalidSymbolKind_WhenFindReferences_ThenShouldReturnEmptyResults()
     {
-        // When
-        var response = await SUT.CallTool<FindReferencesResponseDto>("FindReferences", new Dictionary<string, object?>
-        {
-            ["symbolName"] = "AnySymbol",
-            ["symbolKind"] = "InvalidKind"
-        });
+        // Act
+        var response = await SUT.CallTool<FindReferencesResponseDto>(
+            McpTools.FindReferences,
+            new { symbolName = "AnySymbol", symbolKind = "InvalidKind" });
 
-        // Then
+        // Assert
         response.Success.Should().BeTrue();
         response.Data.Should().NotBeNull();
         response.Data.totalCount.Should().Be(0);

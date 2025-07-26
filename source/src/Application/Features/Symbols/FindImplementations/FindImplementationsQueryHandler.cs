@@ -32,13 +32,25 @@ public sealed class FindImplementationsQueryHandler : IQueryHandler<FindImplemen
 
         if (targetSymbol == null)
         {
-            var errorMessage = $"No interface found with name '{query.InterfaceName}'";
-            if (query.IncludeAbstractClasses)
-            {
-                errorMessage = $"No interface or abstract class found with name '{query.InterfaceName}'";
-            }
-            return Result.Failure<FindImplementationsResponse>(
-                Error.NotFound("FindImplementations.InterfaceNotFound", errorMessage));
+            // Return empty results for non-existent interface/class
+            // Infer kind from name - interfaces typically start with 'I'
+            var kind = query.InterfaceName.StartsWith('I') && query.InterfaceName.Length > 1 && char.IsUpper(query.InterfaceName[1])
+                ? "Interface" 
+                : "Class";
+                
+            var emptyInterface = new InterfaceInfo(
+                query.InterfaceName,
+                kind,
+                string.Empty,
+                0,
+                query.InterfaceName
+            );
+            
+            return Result.Success(new FindImplementationsResponse(
+                emptyInterface,
+                Array.Empty<ImplementationInfo>(),
+                0
+            ));
         }
 
         // Find implementations through type hierarchy relationships

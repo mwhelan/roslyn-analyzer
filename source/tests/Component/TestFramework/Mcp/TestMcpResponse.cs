@@ -1,6 +1,6 @@
 using System.Text;
-using System.Text.Json;
 using ModelContextProtocol.Protocol;
+using RoslynAnalyzer.SharedKernel.Extensions;
 
 namespace Tests.Component.RoslynAnalyzer.TestFramework.Mcp;
 
@@ -44,7 +44,7 @@ public class TestMcpResponse<T> : TestMcpResponse
                 throw new InvalidOperationException("Empty text content in MCP response");
             }
 
-            return JsonSerializer.Deserialize<T>(textContent)!;
+            return textContent.FromJson<T>()!;
         }
         catch (Exception exception)
         {

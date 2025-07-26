@@ -1,6 +1,7 @@
 using System.Net;
 using RoslynAnalyzer.Application.Features.Symbols.InitializeIndex;
 using RoslynAnalyzer.McpServer.Endpoints.Symbols;
+using RoslynAnalyzer.SharedKernel.Extensions;
 using Tests.Component.RoslynAnalyzer.TestFramework;
 using Tests.Component.RoslynAnalyzer.TestFramework.Api;
 

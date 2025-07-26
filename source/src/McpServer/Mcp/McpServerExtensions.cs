@@ -10,7 +10,11 @@ public static class McpServerExtensions
         // Add MCP server services with tools and HTTP transport
         services.AddMcpServer()
             .WithHttpTransport()
-            .WithTools<FindReferencesTool>();
+            .WithTools<FindReferencesTool>()
+            .WithTools<GetCallGraphTool>()
+            .WithTools<GetTypeHierarchyTool>()
+            .WithTools<AnalyzeDependenciesTool>()
+            .WithTools<FindImplementationsTool>();
 
         return services;
     }

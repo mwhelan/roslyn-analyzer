@@ -37,13 +37,20 @@ public sealed class GetCallGraphQueryHandler : IQueryHandler<GetCallGraphQuery, 
 
         if (targetMethod == null)
         {
-            var errorMessage = $"No method found with name '{query.MethodName}'";
-            if (!string.IsNullOrEmpty(query.ClassName))
-            {
-                errorMessage += $" in class '{query.ClassName}'";
-            }
-            return Result.Failure<GetCallGraphResponse>(
-                Error.NotFound("GetCallGraph.MethodNotFound", errorMessage));
+            // Return empty results for non-existent method
+            var emptyMethod = new MethodInfo(
+                query.MethodName,
+                query.ClassName ?? string.Empty,
+                string.Empty,
+                0,
+                $"{query.ClassName}.{query.MethodName}"
+            );
+            
+            return Result.Success(new GetCallGraphResponse(
+                emptyMethod,
+                Array.Empty<MethodInfo>(),
+                Array.Empty<MethodInfo>()
+            ));
         }
 
         var callers = new List<MethodInfo>();

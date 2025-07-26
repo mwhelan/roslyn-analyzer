@@ -1,3 +1,5 @@
+using RoslynAnalyzer.SharedKernel.Extensions;
+
 namespace Tests.Component.RoslynAnalyzer.TestFramework.Api;
 
 public static class TestHttpClientExtensions

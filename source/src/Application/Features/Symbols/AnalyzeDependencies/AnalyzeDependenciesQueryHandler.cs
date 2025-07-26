@@ -95,9 +95,13 @@ public sealed class AnalyzeDependenciesQueryHandler : IQueryHandler<AnalyzeDepen
 
         if (!namespaceSymbols.Any())
         {
-            return Result.Failure<AnalyzeDependenciesResponse>(
-                Error.NotFound("AnalyzeDependencies.NamespaceNotFound",
-                $"No symbols found in namespace '{query.Target}'"));
+            // Return empty results for non-existent namespace
+            return Result.Success(new AnalyzeDependenciesResponse(
+                query.Target,
+                query.TargetType,
+                dependencies.ToArray(),
+                dependents.ToArray()
+            ));
         }
 
         var symbolIds = namespaceSymbols.Select(s => s.Id).ToList();
@@ -148,7 +152,12 @@ public sealed class AnalyzeDependenciesQueryHandler : IQueryHandler<AnalyzeDepen
             )));
         }
 
-        return Result.Success<AnalyzeDependenciesResponse>(null!); // Just for flow control
+        return Result.Success<AnalyzeDependenciesResponse>(new AnalyzeDependenciesResponse(
+            query.Target,
+            query.TargetType,
+            dependencies.ToArray(),
+            dependents.ToArray()
+        ));
     }
 
     private async Task<Result<AnalyzeDependenciesResponse>> AnalyzeSymbolDependencies(
@@ -164,9 +173,13 @@ public sealed class AnalyzeDependenciesQueryHandler : IQueryHandler<AnalyzeDepen
 
         if (targetSymbol == null)
         {
-            return Result.Failure<AnalyzeDependenciesResponse>(
-                Error.NotFound("AnalyzeDependencies.SymbolNotFound",
-                $"No {symbolKind} found with name '{query.Target}'"));
+            // Return empty results for non-existent symbol
+            return Result.Success(new AnalyzeDependenciesResponse(
+                query.Target,
+                query.TargetType,
+                dependencies.ToArray(),
+                dependents.ToArray()
+            ));
         }
 
         if (query.IncludeDependencies)
@@ -203,6 +216,11 @@ public sealed class AnalyzeDependenciesQueryHandler : IQueryHandler<AnalyzeDepen
             )));
         }
 
-        return Result.Success<AnalyzeDependenciesResponse>(null!); // Just for flow control
+        return Result.Success<AnalyzeDependenciesResponse>(new AnalyzeDependenciesResponse(
+            query.Target,
+            query.TargetType,
+            dependencies.ToArray(),
+            dependents.ToArray()
+        ));
     }
 }

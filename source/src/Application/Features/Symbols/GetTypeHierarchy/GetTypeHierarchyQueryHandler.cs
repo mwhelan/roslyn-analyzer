@@ -31,9 +31,21 @@ public sealed class GetTypeHierarchyQueryHandler : IQueryHandler<GetTypeHierarch
         
         if (targetType == null)
         {
-            return Result.Failure<GetTypeHierarchyResponse>(
-                Error.NotFound("GetTypeHierarchy.TypeNotFound", 
-                $"No type found with name '{query.TypeName}'"));
+            // Return empty results for non-existent type
+            var emptyType = new TypeInfo(
+                query.TypeName,
+                "Class", // Default to Class
+                string.Empty,
+                0,
+                query.TypeName
+            );
+            
+            return Result.Success(new GetTypeHierarchyResponse(
+                emptyType,
+                Array.Empty<TypeInfo>(),
+                Array.Empty<TypeInfo>(),
+                Array.Empty<TypeInfo>()
+            ));
         }
 
         // Get type hierarchy
